@@ -27,6 +27,7 @@ import {
 } from "./api/feed";
 import { cn, dueLabel, pageMotion } from "./lib";
 import type { FeedComment, FeedMedia, FeedPost } from "./types";
+import { VolumeControl, useVolume } from "./volume";
 
 const MAX_TEXT = 2000;
 /** The box grows with the text up to this height, then scrolls. */
@@ -465,6 +466,11 @@ function AudioPlayer({ media }: { media: FeedMedia }) {
   // One bar per ~3.5 px: 160 bars on a phone blur into a grey block.
   const peaks = contrast(shrinkPeaks(media.peaks?.length ? media.peaks : [0.3], bars));
   const played = duration ? time / duration : 0;
+  const volume = useVolume();
+
+  useEffect(() => {
+    if (audio.current) audio.current.volume = volume;
+  }, [volume]);
 
   useEffect(() => {
     const el = wave.current;
@@ -551,6 +557,7 @@ function AudioPlayer({ media }: { media: FeedMedia }) {
           </svg>
         </div>
       </div>
+      <VolumeControl />
     </div>
   );
 }
