@@ -239,8 +239,8 @@ export const usePersonalQuery = () =>
     queryFn: async () => (await apiClient.get<{ groupId: string }>("/me/personal")).data,
     staleTime: Infinity,
   });
-export const useMyTasksQuery = (assignedOnly: boolean) =>
-  useQuery({ queryKey: [...myTasksKey, assignedOnly], queryFn: () => getMyTasks(assignedOnly) });
+export const useMyTasksQuery = (assignedOnly: boolean, enabled = true) =>
+  useQuery({ queryKey: [...myTasksKey, assignedOnly], queryFn: () => getMyTasks(assignedOnly), enabled });
 
 // ---------- admin ----------
 // Only site admins may call it; for everyone else it is a 403 on every refetch.

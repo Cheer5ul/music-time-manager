@@ -626,5 +626,26 @@
       "unreadable": "could not read the file. Try another format."
     },
     "compressingVideo": "Compressing video {{percent}}%"
+  },
+  "reminders": {
+    "title": "Reminders",
+    "text": "Your phone reminds you about tasks assigned to you, even offline.",
+    "leadTime": "Remind me",
+    "off": "Off",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "hours_one": "{{count}} hour",
+    "hours_other": "{{count}} hours",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "body": "In {{lead}} · starts at {{time}}",
+    "channel": "Task reminders",
+    "snooze_one": "Snooze {{count}} min",
+    "snooze_other": "Snooze {{count}} min",
+    "done": "Done",
+    "exactTitle": "Exact time is off",
+    "exactText": "Without this permission Android may deliver a reminder a few minutes late.",
+    "exactAllow": "Allow exact time",
+    "blocked": "Notifications are blocked in phone settings, so reminders will not arrive."
   }
 }

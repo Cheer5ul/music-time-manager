@@ -656,5 +656,34 @@
       "unreadable": "не получилось прочитать файл. Попробуйте другой формат."
     },
     "compressingVideo": "Сжимаю видео {{percent}}%"
+  },
+  "reminders": {
+    "title": "Напоминания",
+    "text": "Телефон сам напомнит о задачах, назначенных на тебя, даже без интернета.",
+    "leadTime": "Напоминать за",
+    "off": "Не напоминать",
+    "minutes_one": "{{count}} мин",
+    "minutes_few": "{{count}} мин",
+    "minutes_many": "{{count}} мин",
+    "minutes_other": "{{count}} мин",
+    "hours_one": "{{count}} час",
+    "hours_few": "{{count}} часа",
+    "hours_many": "{{count}} часов",
+    "hours_other": "{{count}} часа",
+    "days_one": "{{count}} день",
+    "days_few": "{{count}} дня",
+    "days_many": "{{count}} дней",
+    "days_other": "{{count}} дня",
+    "body": "Через {{lead}} · начало в {{time}}",
+    "channel": "Напоминания о задачах",
+    "snooze_one": "Отложить на {{count}} мин",
+    "snooze_few": "Отложить на {{count}} мин",
+    "snooze_many": "Отложить на {{count}} мин",
+    "snooze_other": "Отложить на {{count}} мин",
+    "done": "Готово",
+    "exactTitle": "Точное время выключено",
+    "exactText": "Без разрешения Android может прислать напоминание на несколько минут позже.",
+    "exactAllow": "Разрешить точное время",
+    "blocked": "Уведомления запрещены в настройках телефона — напоминания не придут."
   }
 }

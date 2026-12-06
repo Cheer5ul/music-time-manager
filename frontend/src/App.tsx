@@ -10,12 +10,14 @@ import { MyReleasesPage, ReleasePage, ReleasesPage } from "./release-pages";
 import { AccountPage } from "./account-page";
 import { FeedPage } from "./feed-page";
 import { useLiveEvents } from "./live-events";
+import { useTaskReminders } from "./reminders";
 import { isUnauthorized, useGroupsQuery, useMeQuery } from "./api/hooks";
 
 /** Signed in and approved, otherwise the matching screen. */
 function SessionGate() {
   const session = useMeQuery();
   useLiveEvents(session.data?.status === "Approved" ? session.data.id : undefined);
+  useTaskReminders(session.data?.status === "Approved");
   // Keep showing the app while a background refetch fails; a server restart is not a logout.
   if (session.data) {
     if (session.data.status === "Pending") return <PendingScreen />;
