@@ -24,7 +24,7 @@ import {
 } from "./api/hooks";
 import { useConfirm } from "./confirm";
 import { cn, colorFor, dueLabel } from "./lib";
-import { DueDatePicker, timeRange } from "./date-picker";
+import { DueDatePicker, fieldLabel, timeRange } from "./date-picker";
 import { ReminderPicker, reminderLabel, useDefaultReminders } from "./reminder-picker";
 import type { UpdateTaskRequest } from "./api/tasks";
 import { StatusPill } from "./task-list";
@@ -370,8 +370,8 @@ function EditTaskForm({
           onChange={(event) => setDescription(event.target.value)}
         />
       </label>
-      <div className="text-sm font-medium">
-        <p className="mb-1.5">{t("common.dueDate")}</p>
+      <div>
+        <span className={fieldLabel}>{t("common.dueDate")}</span>
         <DueDatePicker value={dueDate} onChange={setDueDate} duration={duration} onDurationChange={setDuration} />
       </div>
       <ReminderPicker value={reminders ?? defaultReminders} onChange={setReminders} />

@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Lock, X } from "lucide-react";
-import { DueDatePicker } from "./date-picker";
+import { DueDatePicker, fieldLabel } from "./date-picker";
 import { ReminderPicker, useDefaultReminders } from "./reminder-picker";
 import { AnimatePresence, motion } from "framer-motion";
 import { Avatar, Button, Card, Input } from "./components";
@@ -159,7 +159,7 @@ function CreateTaskForm({ personal, initialDue, assignMe, projectName, onDone }:
         maxLength={2000}
       />
       <div>
-        <p className="mb-1.5 text-sm font-medium">{t("common.dueDate")}</p>
+        <span className={fieldLabel}>{t("common.dueDate")}</span>
         <DueDatePicker value={dueDate} onChange={setDueDate} duration={duration} onDurationChange={setDuration} />
       </div>
       <ReminderPicker value={reminders ?? defaultReminders} onChange={setReminders} />
