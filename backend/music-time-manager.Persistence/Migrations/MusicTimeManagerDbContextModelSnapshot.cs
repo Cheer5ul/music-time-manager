@@ -241,6 +241,33 @@ namespace music_time_manager.Persistence.Migrations
                     b.ToTable("InviteCodes");
                 });
 
+            modelBuilder.Entity("music_time_manager.Persistence.Entities.RefreshTokenEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("RefreshTokens");
+                });
+
             modelBuilder.Entity("music_time_manager.Persistence.Entities.ReleaseEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -675,6 +702,17 @@ namespace music_time_manager.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Group");
+                });
+
+            modelBuilder.Entity("music_time_manager.Persistence.Entities.RefreshTokenEntity", b =>
+                {
+                    b.HasOne("music_time_manager.Persistence.Entities.UserEntity", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("music_time_manager.Persistence.Entities.ReleaseEntity", b =>

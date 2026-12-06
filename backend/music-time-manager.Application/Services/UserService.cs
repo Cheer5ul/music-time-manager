@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using music_time_manager.Application.Interfaces.Services;
 using music_time_manager.Core.Errors;
 using music_time_manager.Core.Errors.User;
@@ -52,7 +54,7 @@ public class UserService : IUserService
         return Result.Success;
     }
 
-    public async Task<ResultT<string>> Login(string username, string password, CancellationToken ct = default)
+    public async Task<ResultT<AuthTokens>> Login(string username, string password, CancellationToken ct = default)
     {
         var user = await _userRepository.GetByUsername(username, ct);
         if (user == null)
@@ -60,26 +62,58 @@ public class UserService : IUserService
             // Hash anyway so response time does not reveal which usernames exist.
             _dummyHash ??= _passwordHasher.Generate(Guid.NewGuid().ToString());
             _passwordHasher.Verify(password, _dummyHash);
-            return ResultT<string>.Failures([UserErrors.FailedToLogin()]);
+            return ResultT<AuthTokens>.Failures([UserErrors.FailedToLogin()]);
         }
 
         var result = _passwordHasher.Verify(password, user.PasswordHash);
 
         if (result == false)
         {
-            return ResultT<string>.Failures([UserErrors.FailedToLogin()]);
+            return ResultT<AuthTokens>.Failures([UserErrors.FailedToLogin()]);
         }
 
         // Pending users may log in: the app shows them a "waiting for approval" screen.
         if (user.Status is UserStatus.Rejected or UserStatus.Banned)
         {
-            return ResultT<string>.Failures([UserErrors.AccessDenied()]);
+            return ResultT<AuthTokens>.Failures([UserErrors.AccessDenied()]);
         }
 
-        var token = _jwtProvider.GenerateToken(user);
-
-        return ResultT<string>.Success(token);
+        return ResultT<AuthTokens>.Success(await IssueTokens(user, ct));
     }
+
+    public async Task<AuthTokens?> Refresh(string refreshToken, CancellationToken ct = default)
+    {
+        var userId = await _userRepository.UseRefreshToken(HashToken(refreshToken), ct);
+        if (userId is null) return null;
+
+        var user = await _userRepository.GetById(userId.Value, ct);
+        if (user is null || user.Status is UserStatus.Rejected or UserStatus.Banned) return null;
+
+        return await IssueTokens(user, ct);
+    }
+
+    public System.Threading.Tasks.Task Logout(string refreshToken, CancellationToken ct = default) =>
+        _userRepository.RevokeRefreshToken(HashToken(refreshToken), ct);
+
+    public async Task<AuthTokens?> RestartSessions(Guid userId, CancellationToken ct = default)
+    {
+        await _userRepository.RevokeRefreshTokens(userId, ct);
+        var user = await _userRepository.GetById(userId, ct);
+        return user is null ? null : await IssueTokens(user, ct);
+    }
+
+    private static readonly TimeSpan RefreshLifetime = TimeSpan.FromDays(60);
+
+    private async Task<AuthTokens> IssueTokens(User user, CancellationToken ct)
+    {
+        var refreshToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        var expiresAt = DateTime.UtcNow.Add(RefreshLifetime);
+        await _userRepository.AddRefreshToken(user.Id, HashToken(refreshToken), expiresAt, ct);
+        return new AuthTokens(_jwtProvider.GenerateToken(user), refreshToken, expiresAt);
+    }
+
+    private static string HashToken(string token) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
     public async Task<ResultT<User>> GetByUsername(string username, CancellationToken ct = default)
     {
@@ -173,6 +207,8 @@ public class UserService : IUserService
         if (user.IsSiteAdmin) return Result.Failures([UserErrors.CannotChangeAdminStatus()]);
 
         await _userRepository.UpdateStatus(userId, status, ct);
+        if (status is UserStatus.Rejected or UserStatus.Banned)
+            await _userRepository.RevokeRefreshTokens(userId, ct);
         return Result.Success;
     }
 }

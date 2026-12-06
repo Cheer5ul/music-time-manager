@@ -180,4 +180,35 @@ public class UserRepository : IUserRepository
             .FirstOrDefaultAsync(ct);
         return avatar is null ? null : (avatar.Data, avatar.ContentType);
     }
+
+    public async Task AddRefreshToken(Guid userId, string tokenHash, DateTime expiresAt, CancellationToken ct)
+    {
+        // Drop this user's expired logins on the way, so the table does not grow forever.
+        await _dbContext.RefreshTokens.Where(t => t.UserId == userId && t.ExpiresAt < DateTime.UtcNow)
+            .ExecuteDeleteAsync(ct);
+        _dbContext.RefreshTokens.Add(new RefreshTokenEntity
+            { Id = Guid.NewGuid(), UserId = userId, TokenHash = tokenHash, ExpiresAt = expiresAt });
+        await _dbContext.SaveChangesAsync(ct);
+        _dbContext.ChangeTracker.Clear();
+    }
+
+    public async Task<Guid?> UseRefreshToken(string tokenHash, CancellationToken ct)
+    {
+        var token = await _dbContext.RefreshTokens.AsNoTracking()
+            .Where(t => t.TokenHash == tokenHash)
+            .Select(t => new { t.Id, t.UserId, t.ExpiresAt })
+            .FirstOrDefaultAsync(ct);
+        if (token is null) return null;
+
+        // The delete decides who wins when two requests bring the same token at once.
+        var deleted = await _dbContext.RefreshTokens.Where(t => t.Id == token.Id).ExecuteDeleteAsync(ct);
+        if (deleted == 0 || token.ExpiresAt < DateTime.UtcNow) return null;
+        return token.UserId;
+    }
+
+    public async Task RevokeRefreshToken(string tokenHash, CancellationToken ct) =>
+        await _dbContext.RefreshTokens.Where(t => t.TokenHash == tokenHash).ExecuteDeleteAsync(ct);
+
+    public async Task RevokeRefreshTokens(Guid userId, CancellationToken ct) =>
+        await _dbContext.RefreshTokens.Where(t => t.UserId == userId).ExecuteDeleteAsync(ct);
 }

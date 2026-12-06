@@ -29,6 +29,7 @@ public class MusicTimeManagerDbContext : DbContext
     public DbSet<FeedMediaEntity> FeedMedia { get; set; }
     public DbSet<FeedLikeEntity> FeedLikes { get; set; }
     public DbSet<FeedCommentEntity> FeedComments { get; set; }
+    public DbSet<RefreshTokenEntity> RefreshTokens { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -44,6 +45,13 @@ public class MusicTimeManagerDbContext : DbContext
         {
             b.HasKey(a => a.UserId);
             b.Property(a => a.ContentType).HasMaxLength(30).IsRequired();
+        });
+        modelBuilder.Entity<RefreshTokenEntity>(b =>
+        {
+            b.HasKey(t => t.Id);
+            b.Property(t => t.TokenHash).HasMaxLength(64).IsRequired();
+            b.HasIndex(t => t.TokenHash).IsUnique();
+            b.HasOne(t => t.User).WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.ApplyConfiguration(new GroupMemberEntityConfiguration());
         modelBuilder.ApplyConfiguration(new InviteCodeEntityConfiguration());

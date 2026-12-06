@@ -3,10 +3,18 @@ using music_time_manager.Core.Result;
 
 namespace music_time_manager.Application.Services;
 
+/// <summary>A short-lived access JWT plus a long-lived refresh token that buys new ones.</summary>
+public record AuthTokens(string AccessToken, string RefreshToken, DateTime RefreshExpiresAt);
+
 public interface IUserService
 {
     Task<Result> Create(string username, string password, CancellationToken ct = default);
-    Task<ResultT<string>> Login(string username, string password, CancellationToken ct = default);
+    Task<ResultT<AuthTokens>> Login(string username, string password, CancellationToken ct = default);
+    /// <summary>Swaps a refresh token for new tokens; null if it is unknown, expired, used or the user lost access.</summary>
+    Task<AuthTokens?> Refresh(string refreshToken, CancellationToken ct = default);
+    System.Threading.Tasks.Task Logout(string refreshToken, CancellationToken ct = default);
+    /// <summary>Signs the user out everywhere and returns fresh tokens for the current device.</summary>
+    Task<AuthTokens?> RestartSessions(Guid userId, CancellationToken ct = default);
     Task<ResultT<User>> GetByUsername(string username, CancellationToken ct = default);
     Task<ResultT<User>> GetById(Guid id, CancellationToken ct = default);
     Task<ResultT<(int CompletedCount, int MissedCound)>> GetStats(Guid groupId, Guid userId, CancellationToken ct = default);

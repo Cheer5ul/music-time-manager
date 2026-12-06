@@ -57,25 +57,37 @@ public class AuthController : ControllerBase
 
         if(result.IsFailure) return _failureHandler.HandleFailure(result, HttpContext);
 
-        var token = result.Value!;
-
-        HttpContext.Response.Cookies.Append("access_token", token, new CookieOptions()
-        {
-            HttpOnly = true,
-            Secure = true,
-            SameSite = SameSiteMode.None,
-            Expires = DateTimeOffset.UtcNow.AddHours(_jwtOptions.ExpiresHours)
-        });
-
+        AuthCookies.Write(Response, result.Value!, _jwtOptions.ExpiresHours);
         return Ok();
     }
 
-    [HttpPost("logout")]
-    [Authorize(Policy = Policies.Authenticated)]
+    /// <summary>Trades the refresh cookie for new session cookies, so the app keeps the user signed in.</summary>
+    [HttpPost("refresh")]
+    [AllowAnonymous]
     [EnableRateLimiting("per-user")]
-    public ActionResult Logout()
+    public async Task<ActionResult> Refresh(CancellationToken ct)
     {
-        HttpContext.Response.Cookies.Delete("access_token");
+        var refreshToken = Request.Cookies[AuthCookies.Refresh];
+        var tokens = string.IsNullOrEmpty(refreshToken) ? null : await _userService.Refresh(refreshToken, ct);
+        if (tokens is null)
+        {
+            AuthCookies.Clear(Response);
+            return Unauthorized();
+        }
+
+        AuthCookies.Write(Response, tokens, _jwtOptions.ExpiresHours);
+        return Ok();
+    }
+
+    // Anonymous on purpose: signing out must work after the access token has expired.
+    [HttpPost("logout")]
+    [AllowAnonymous]
+    [EnableRateLimiting("per-user")]
+    public async Task<ActionResult> Logout(CancellationToken ct)
+    {
+        var refreshToken = Request.Cookies[AuthCookies.Refresh];
+        if (!string.IsNullOrEmpty(refreshToken)) await _userService.Logout(refreshToken, ct);
+        AuthCookies.Clear(Response);
         return Ok();
     }
 
