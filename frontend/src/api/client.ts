@@ -19,7 +19,8 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     const url = String(error.config?.url ?? "");
-    if (error.response?.status === 429) {
+    // The sign-up form shows its own 429 (too many accounts from one network): a "wait N seconds" toast would be wrong.
+    if (error.response?.status === 429 && url !== "/auth/register") {
       const retryAfter = Number(error.response.headers?.["retry-after"]);
       toast.error(
         Number.isFinite(retryAfter) && retryAfter > 0
