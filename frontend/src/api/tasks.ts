@@ -28,6 +28,8 @@ export interface RecreateTaskRequest {
   title?: string;
   description?: string;
   assigneeIds?: string[];
+  /** false: the old task's subtasks are deleted instead of moving over. Default true. */
+  keepSubtasks?: boolean;
 }
 export const getTasks = async (g: string, params?: TaskFilters) =>
   (await apiClient.get<Task[]>(`/groups/${g}/tasks`, { params })).data;
@@ -53,5 +55,6 @@ export const recreateTask = (g: string, id: string, body: RecreateTaskRequest) =
   if (body.description !== undefined)
     params.set("Description", body.description);
   body.assigneeIds?.forEach((id) => params.append("AssigneeIds", id));
+  if (body.keepSubtasks === false) params.set("KeepSubtasks", "false");
   return apiClient.post<void>(`/groups/${g}/tasks/${id}/recreate`, undefined, { params });
 };

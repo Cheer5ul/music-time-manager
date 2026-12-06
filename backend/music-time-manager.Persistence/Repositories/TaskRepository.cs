@@ -32,8 +32,8 @@ public class TaskRepository : ITaskRepository
             query = query.Where(t => t.Status == status.Value);
         if (isOverdue.HasValue)
             query = isOverdue.Value
-                ? query.Where(t => t.DueDate < DateTime.UtcNow && t.Status != Status.Done)
-                : query.Where(t => t.DueDate >= DateTime.UtcNow || t.Status == Status.Done);
+                ? query.Where(t => t.DueDate.AddMinutes(t.DurationMinutes ?? 0) < DateTime.UtcNow && t.Status != Status.Done)
+                : query.Where(t => t.DueDate.AddMinutes(t.DurationMinutes ?? 0) >= DateTime.UtcNow || t.Status == Status.Done);
         if(assigneeId.HasValue)
             query = query.Where(t => t.TaskAssignees.Any(ta => ta.UserId == assigneeId.Value));
         if(createdBy.HasValue)
@@ -68,7 +68,8 @@ public class TaskRepository : ITaskRepository
                     te.SubtaskEntities.Select(s => Subtask.Reconstitute(s.Id, s.Title, s.Status, s.TaskId)).ToList(),
                     te.Description,
                     te.RecreatedFromTaskId,
-                    te.DurationMinutes),
+                    te.DurationMinutes,
+                    te.RecreatedFromTitle),
                 te.TaskAssignees.Select(ta => TaskAssignee.Reconstitute(ta.TaskId, ta.UserId, ta.User.UserName)).ToList(),
                 te.ReleaseId, te.Release?.Title))
             .ToList();
@@ -96,7 +97,7 @@ public class TaskRepository : ITaskRepository
             new TaskWithAssignees(
                 Core.Models.Task.Reconstitute(te.Id, te.Title, te.DueDate, te.CreatedAt, te.Status, te.CreatedBy,
                     te.SubtaskEntities.Select(s => Subtask.Reconstitute(s.Id, s.Title, s.Status, s.TaskId)).ToList(),
-                    te.Description, te.RecreatedFromTaskId, te.DurationMinutes),
+                    te.Description, te.RecreatedFromTaskId, te.DurationMinutes, te.RecreatedFromTitle),
                 te.TaskAssignees.Select(ta => TaskAssignee.Reconstitute(ta.TaskId, ta.UserId, ta.User.UserName)).ToList(),
                 te.ReleaseId, te.Release?.Title),
             te.GroupId!.Value,
@@ -146,7 +147,8 @@ public class TaskRepository : ITaskRepository
             subtasks,
             taskEntity.Description,
             taskEntity.RecreatedFromTaskId,
-            taskEntity.DurationMinutes);
+            taskEntity.DurationMinutes,
+            taskEntity.RecreatedFromTitle);
 
         return (task, taskAssignees);
     }
@@ -165,8 +167,8 @@ public class TaskRepository : ITaskRepository
             query = query.Where(st => st.Status == status.Value);
         if (isOverdue.HasValue)
             query = isOverdue.Value
-                ? query.Where(st => st.Task.DueDate < DateTime.UtcNow && st.Status != Status.Done)
-                : query.Where(st => st.Task.DueDate >= DateTime.UtcNow || st.Status == Status.Done);
+                ? query.Where(st => st.Task.DueDate.AddMinutes(st.Task.DurationMinutes ?? 0) < DateTime.UtcNow && st.Status != Status.Done)
+                : query.Where(st => st.Task.DueDate.AddMinutes(st.Task.DurationMinutes ?? 0) >= DateTime.UtcNow || st.Status == Status.Done);
         if (assigneeId.HasValue)
             query = query.Where(st => st.Task.TaskAssignees.Any(ta => ta.UserId == assigneeId.Value));
         if(taskId.HasValue)
@@ -186,7 +188,7 @@ public class TaskRepository : ITaskRepository
         var dateTimes = new Dictionary<Guid, DateTime>();
         foreach (var stEntity in subtaskEntities)
         {
-            dateTimes.Add(stEntity.Id, stEntity.Task.DueDate);
+            dateTimes.Add(stEntity.Id, stEntity.Task.DueDate.AddMinutes(stEntity.Task.DurationMinutes ?? 0));
         }
 
         return (subtasks, dateTimes);
@@ -326,6 +328,7 @@ public class TaskRepository : ITaskRepository
 
     public async Task RecreateTask(Guid groupId, Core.Models.Task task,
          List<Guid> assigneeIds,
+        bool keepSubtasks,
         CancellationToken ct = default)
     {
         var strategy = _dbContext.Database.CreateExecutionStrategy();
@@ -333,6 +336,12 @@ public class TaskRepository : ITaskRepository
         await strategy.ExecuteAsync(async () =>
         {
             await using var transaction = await _dbContext.Database.BeginTransactionAsync(ct);
+            var oldId = task.RecreatedFromTaskId!.Value;
+            // The new task takes the old one's place, release step included.
+            var old = await _dbContext.Tasks.AsNoTracking()
+                .Where(t => t.Id == oldId && t.GroupId == groupId)
+                .Select(t => new { t.ReleaseId, t.ReleasePosition })
+                .FirstAsync(ct);
 
             var newTaskEntity = new TaskEntity()
             {
@@ -345,7 +354,11 @@ public class TaskRepository : ITaskRepository
                 Status = task.Status,
                 CreatedBy = task.CreatedBy,
                 GroupId = groupId,
-                RecreatedFromTaskId = task.RecreatedFromTaskId
+                ReleaseId = old.ReleaseId,
+                ReleasePosition = old.ReleasePosition,
+                // The old task is deleted below, so only its title is kept.
+                RecreatedFromTaskId = null,
+                RecreatedFromTitle = task.RecreatedFromTitle
             };
 
             await _dbContext.Tasks.AddAsync(newTaskEntity, ct);
@@ -359,6 +372,11 @@ public class TaskRepository : ITaskRepository
             await _dbContext.TaskAssignees.AddRangeAsync(assigneeEntities, ct);
 
             await _dbContext.SaveChangesAsync(ct);
+            // Subtasks move over with their assignees (unless declined); then the overdue original goes.
+            if (keepSubtasks)
+                await _dbContext.Subtasks.Where(s => s.TaskId == oldId)
+                    .ExecuteUpdateAsync(u => u.SetProperty(s => s.TaskId, task.Id), ct);
+            await _dbContext.Tasks.Where(t => t.Id == oldId).ExecuteDeleteAsync(ct);
             await transaction.CommitAsync(ct);
         });
     }

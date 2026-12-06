@@ -546,6 +546,11 @@ export function TaskDetailsModal({
                             <Clock3 size={13} /> {dueLabel(task.dueDate)}
                             {task.durationMinutes ? ` – ${timeRange(new Date(new Date(task.dueDate).getTime() + task.durationMinutes * 60_000), null, i18n.language)}` : ""}
                           </span>
+                          {task.recreatedFromTitle && (
+                            <span className={chipClass}>
+                              <RotateCcw size={12} /> {t("task.recreatedFrom", { title: task.recreatedFromTitle })}
+                            </span>
+                          )}
                           {isPersonal ? (
                             <span className={chipClass}>
                               <Lock size={11} /> {t("task.personal")}

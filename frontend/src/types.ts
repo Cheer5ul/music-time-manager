@@ -66,13 +66,15 @@ export interface Task {
   description: string | null;
   /** Start of the task. */
   dueDate: string;
-  /** Length from dueDate; null is a plain deadline (drawn one hour long). */
+  /** Length from dueDate; overdue once it ends. Null is a plain deadline: overdue at dueDate, a to-do chip in the calendar. */
   durationMinutes?: number | null;
   createdAt: string;
   status: TaskStatus;
   isOverdue: boolean;
   createdBy: string;
   recreatedFromTaskId: string | null;
+  /** Title of the overdue task this one replaced (that task is deleted). */
+  recreatedFromTitle?: string | null;
   assignees: User[] | null;
   subtasks: Subtask[] | null;
   /** Only in cross-project lists (my tasks, calendar). */

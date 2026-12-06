@@ -36,6 +36,7 @@ public interface ITaskService
         string? newTitle,
         string? newDescription,
         List<Guid>? newAssigneeIds,
+        bool keepSubtasks = true,
         CancellationToken ct = default);
     Task<Result> Delete(Guid groupId, Guid taskId, CancellationToken ct = default);
 }
