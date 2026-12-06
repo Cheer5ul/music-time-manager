@@ -176,3 +176,49 @@ export interface ProblemDetails {
   status?: number;
   errors?: Array<{ code: string; description: string }>;
 }
+
+export type MediaKind = "Image" | "Video" | "Audio";
+
+export interface FeedMedia {
+  id: string;
+  kind: MediaKind;
+  /** Signed storage URL, valid about 2 hours. */
+  url: string;
+  /** Images and videos; 0 for audio. */
+  width: number;
+  height: number;
+  /** Videos and audio; 0 for images. */
+  durationSeconds: number;
+  /** Audio only: waveform bars 0..1. */
+  peaks?: number[] | null;
+  /** Audio only: the uploaded file's name. */
+  fileName?: string | null;
+}
+
+export interface FeedPost {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorAvatarVersion?: number | null;
+  text: string;
+  publishedAt: string;
+  media: FeedMedia[];
+  likes: number;
+  likedByMe: boolean;
+  comments: number;
+}
+
+export interface FeedPage {
+  posts: FeedPost[];
+  /** Pass as ?before= for the next page; null on the last one. */
+  nextBefore?: string | null;
+}
+
+export interface FeedComment {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorAvatarVersion?: number | null;
+  text: string;
+  createdAt: string;
+}

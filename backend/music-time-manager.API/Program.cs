@@ -85,6 +85,7 @@ builder.Services.AddScoped<ISubtaskService, SubtaskService>();
 builder.Services.AddScoped<IGroupService, GroupService>();
 builder.Services.AddScoped<IReleaseService, ReleaseService>();
 builder.Services.AddScoped<ITrackService, TrackService>();
+builder.Services.AddScoped<IFeedService, FeedService>();
 builder.Services.AddAudioStorage(builder.Configuration);
 
 // Handlers

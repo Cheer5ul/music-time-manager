@@ -25,6 +25,10 @@ public class MusicTimeManagerDbContext : DbContext
     public DbSet<TrackEntity> Tracks { get; set; }
     public DbSet<TrackVersionEntity> TrackVersions { get; set; }
     public DbSet<TrackCommentEntity> TrackComments { get; set; }
+    public DbSet<FeedPostEntity> FeedPosts { get; set; }
+    public DbSet<FeedMediaEntity> FeedMedia { get; set; }
+    public DbSet<FeedLikeEntity> FeedLikes { get; set; }
+    public DbSet<FeedCommentEntity> FeedComments { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -75,6 +79,36 @@ public class MusicTimeManagerDbContext : DbContext
             b.HasOne(c => c.Version).WithMany(v => v.Comments).HasForeignKey(c => c.VersionId).OnDelete(DeleteBehavior.Cascade);
             b.HasOne(c => c.Parent).WithMany().HasForeignKey(c => c.ParentId).OnDelete(DeleteBehavior.Cascade);
             b.HasIndex(c => c.VersionId);
+        });
+        modelBuilder.Entity<FeedPostEntity>(b =>
+        {
+            b.HasKey(p => p.Id);
+            b.Property(p => p.Text).HasMaxLength(music_time_manager.Core.Models.FeedRules.MAX_TEXT_LENGTH).IsRequired();
+            b.HasIndex(p => p.PublishedAt);
+            b.HasIndex(p => new { p.AuthorId, p.PublishedAt });
+        });
+        modelBuilder.Entity<FeedMediaEntity>(b =>
+        {
+            b.HasKey(f => f.Id);
+            b.Property(f => f.Kind).HasConversion<string>().HasMaxLength(10).IsRequired();
+            b.Property(f => f.ObjectKey).HasMaxLength(200).IsRequired();
+            b.Property(f => f.ContentType).HasMaxLength(30).IsRequired();
+            b.Property(f => f.FileName).HasMaxLength(music_time_manager.Core.Models.FeedRules.MAX_FILE_NAME);
+            b.HasOne(f => f.Post).WithMany(p => p.Media).HasForeignKey(f => f.PostId).OnDelete(DeleteBehavior.Cascade);
+            b.HasIndex(f => f.PostId);
+        });
+        modelBuilder.Entity<FeedLikeEntity>(b =>
+        {
+            // One like per user and post.
+            b.HasKey(l => new { l.PostId, l.UserId });
+            b.HasOne(l => l.Post).WithMany(p => p.Likes).HasForeignKey(l => l.PostId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<FeedCommentEntity>(b =>
+        {
+            b.HasKey(c => c.Id);
+            b.Property(c => c.Text).HasMaxLength(music_time_manager.Core.Models.FeedRules.MAX_COMMENT_LENGTH).IsRequired();
+            b.HasOne(c => c.Post).WithMany(p => p.Comments).HasForeignKey(c => c.PostId).OnDelete(DeleteBehavior.Cascade);
+            b.HasIndex(c => new { c.PostId, c.CreatedAt });
         });
 
         base.OnModelCreating(modelBuilder);

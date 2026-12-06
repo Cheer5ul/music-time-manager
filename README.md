@@ -8,7 +8,7 @@ A workspace for a small music team: plan a release step by step, upload mixes, a
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![Tailwind](https://img.shields.io/badge/Tailwind-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
 ![Backblaze B2](https://img.shields.io/badge/Backblaze-B2-E21E29?style=for-the-badge&logo=backblaze&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-74%20integration-2EA44F?style=for-the-badge)
+![Tests](https://img.shields.io/badge/tests-81%20integration-2EA44F?style=for-the-badge)
 
 **[🔗 Live demo](https://music-time-manager-1.onrender.com/)**
 
@@ -50,6 +50,16 @@ A workspace for a small music team: plan a release step by step, upload mixes, a
   <img src="docs/screenshots/v2/calendar.png" width="900" alt="Calendar">
 </p>
 
+### 📰 Feed
+A shared feed for everyone on TrackFlow: text posts with up to four photos or videos, or a track with a waveform player.
+- Videos are compressed in the browser before upload (H.264 720p, like messengers do), so a 12 MB clip lands as about 2 MB.
+- Photos are resized to WebP, music is kept or encoded to MP3; the server checks size, type and file signature before a post goes live.
+- Likes, comments, a lightbox for photos and video, and endless scroll that loads 20 posts at a time.
+
+<p align="center">
+  <img src="docs/screenshots/v2/feed.png" width="900" alt="Feed: a post with a track and a post with a video">
+</p>
+
 ### 📱 On a phone
 
 <p align="center">
@@ -77,7 +87,7 @@ A workspace for a small music team: plan a release step by step, upload mixes, a
 - Audio is private: short-lived signed URLs only. An upload URL is signed for one exact file (path, type, size and MD5), and the server checks the stored file (size, type, audio signature) before a version counts.
 
 ### 🧪 Tests
-74 integration tests run the real API against throwaway PostgreSQL and MinIO containers (Testcontainers), including project isolation, permissions and storage cleanup.
+81 integration tests run the real API against throwaway PostgreSQL and MinIO containers (Testcontainers), including project isolation, permissions and storage cleanup.
 
 ## 🧰 Tech Stack
 
@@ -166,6 +176,6 @@ The first version of this README, from before the music rework: [`docs/readme-hi
 - [x] Releases with steps
 - [x] Tracks, versions, notes on the waveform
 - [x] Personal releases
-- [ ] News feed: posts, likes, comments
+- [x] News feed: posts with photos, video and music, likes, comments
 - [ ] Free beats board
 - [ ] Engineer tools: plugin chains, references

@@ -18,13 +18,14 @@ export const newTask = (due?: Date) => window.dispatchEvent(new CustomEvent("ope
 
 function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string; icon?: ReactNode; badge?: number }[]; onChange: (v: T) => void }) {
   return (
-    <div className="inline-flex rounded-xl bg-stone-200/60 p-1 text-sm dark:bg-neutral-800">
+    // Full width with equal parts on a phone, so labels never wrap onto two lines.
+    <div className="flex w-full rounded-xl bg-stone-200/60 p-1 text-sm dark:bg-neutral-800 sm:inline-flex sm:w-auto">
       {options.map((o) => (
         <button
           key={o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition",
+            "inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 transition sm:flex-none sm:px-3",
             value === o.value ? "bg-white font-medium text-stone-900 shadow-sm dark:bg-neutral-700 dark:text-white" : "text-stone-600 hover:text-stone-900 dark:text-neutral-400 dark:hover:text-neutral-100",
           )}
         >
@@ -113,7 +114,7 @@ export function MyTasksPage() {
       </div>
 
       <div className="mb-6 flex flex-wrap items-center gap-3">
-        <div data-tour="tabs">
+        <div data-tour="tabs" className="w-full sm:w-auto">
         <Segmented<Tab>
           value={tab}
           onChange={setTab}
