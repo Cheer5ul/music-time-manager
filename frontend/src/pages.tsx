@@ -32,7 +32,8 @@ function AuthPage({ register }: { register?: boolean }) {
       // Registration signs in right away, so the user lands on the "waiting for approval" screen.
       if (register && !registerMutation.isSuccess) await registerMutation.mutateAsync({ username, password });
       await loginMutation.mutateAsync({ username, password });
-      await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+      // Drop whatever is cached from an earlier session (it is also saved on the device for offline use).
+      queryClient.clear();
       navigate("/", { replace: true });
     } catch {}
   };

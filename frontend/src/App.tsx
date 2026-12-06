@@ -1,3 +1,7 @@
+import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { Loader2, WifiOff } from "lucide-react";
 import { Navigate, Outlet, Route, Routes, useParams } from "react-router-dom";
 import { BootLoader } from "./boot-loader";
 import { ThemeInitializer, ThemeToaster } from "./components";
@@ -13,29 +17,57 @@ import { useLiveEvents } from "./live-events";
 import { useTaskReminders } from "./reminders";
 import { isUnauthorized, useGroupsQuery, useMeQuery } from "./api/hooks";
 
+const BOOT_TIME = Date.now();
+
+/** While the screen shows data saved on the device: "loading fresh tasks", or "offline" if the server is out of reach. */
+function CacheBanner({ fetching, failed, fresh }: { fetching: boolean; failed: boolean; fresh: boolean }) {
+  const { t } = useTranslation();
+  if (fresh || (!fetching && !failed)) return null;
+  return (
+    <div role="status" className="pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 flex justify-center px-4">
+      <div className="flex items-center gap-2 rounded-full border border-stone-200 bg-white/95 px-3.5 py-1.5 text-xs font-medium text-stone-600 shadow-sm backdrop-blur dark:border-neutral-800 dark:bg-neutral-900/95 dark:text-neutral-300">
+        {fetching ? <Loader2 size={13} className="animate-spin" /> : <WifiOff size={13} />}
+        {fetching ? t("cache.loading") : t("cache.offline")}
+      </div>
+    </div>
+  );
+}
+
 /** Signed in and approved, otherwise the matching screen. */
 function SessionGate() {
   const session = useMeQuery();
   useLiveEvents(session.data?.status === "Approved" ? session.data.id : undefined);
   useTaskReminders(
-    session.data?.status === "Approved",
+    session.data?.status === "Approved" && !isUnauthorized(session.error),
     isUnauthorized(session.error) || (!!session.data && session.data.status !== "Approved"),
   );
+  // A 401 is a real logout even with data saved on the device; the refresh token has already been tried.
+  const signedOut = isUnauthorized(session.error);
+  const queryClient = useQueryClient();
+  // The saved copy belongs to the ended session: drop it, it must not show up offline or for the next account.
+  useEffect(() => {
+    if (signedOut) queryClient.clear();
+  }, [signedOut, queryClient]);
+  if (signedOut) return <Navigate to="/login" replace />;
   // Keep showing the app while a background refetch fails; a server restart is not a logout.
   if (session.data) {
     if (session.data.status === "Pending") return <PendingScreen />;
     if (session.data.status !== "Approved") return <BlockedScreen />;
-    return <Outlet />;
+    return (
+      <>
+        <CacheBanner fetching={session.isFetching} failed={session.isError} fresh={session.dataUpdatedAt >= BOOT_TIME} />
+        <Outlet />
+      </>
+    );
   }
   if (session.isPending) return <BootLoader />;
-  if (isUnauthorized(session.error)) return <Navigate to="/login" replace />;
   return <OfflineScreen onRetry={() => session.refetch()} />;
 }
 
 function PublicRoute({ children }: { children: React.ReactNode }) {
   const session = useMeQuery();
   if (session.isPending) return <BootLoader />;
-  return session.data ? <Navigate to="/" replace /> : <>{children}</>;
+  return session.data && !isUnauthorized(session.error) ? <Navigate to="/" replace /> : <>{children}</>;
 }
 
 /** Home is "my tasks"; without any project, onboarding comes first. */
