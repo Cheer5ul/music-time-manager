@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -21,6 +21,9 @@ export function useLiveEvents(myId: string | undefined) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { t } = useTranslation();
+  // navigate changes on every route change: read it from a ref, or each tab switch would reopen the stream.
+  const latest = useRef({ navigate, t });
+  latest.current = { navigate, t };
   useEffect(() => {
     if (!myId) return;
     let source: EventSource;
@@ -50,8 +53,8 @@ export function useLiveEvents(myId: string | undefined) {
         void queryClient.invalidateQueries({ queryKey: ["me", "releases"] });
         void queryClient.invalidateQueries({ queryKey: ["groups", change.groupId] });
         if (change.actorId !== myId && change.kind === "created")
-          toast(t("live.created", { name: change.actorName, project: change.groupName }), {
-            action: { label: t("live.open"), onClick: () => navigate(`/p/${change.groupId}`) },
+          toast(latest.current.t("live.created", { name: change.actorName, project: change.groupName }), {
+            action: { label: latest.current.t("live.open"), onClick: () => latest.current.navigate(`/p/${change.groupId}`) },
             duration: 8000,
           });
       });
@@ -61,5 +64,5 @@ export function useLiveEvents(myId: string | undefined) {
       stopped = true;
       source.close();
     };
-  }, [myId, queryClient, navigate, t]);
+  }, [myId, queryClient]);
 }

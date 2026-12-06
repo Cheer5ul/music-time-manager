@@ -251,17 +251,19 @@ export function AppShell() {
       <AnimatePresence>
         {drawer && (
           <>
+            {/* No backdrop blur here: a full-screen blur under an animated layer is costly in the Android WebView. */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-40 bg-stone-950/30 backdrop-blur-sm md:hidden"
+              exit={{ opacity: 0, transition: { duration: 0.15 } }}
+              className="fixed inset-0 z-40 bg-stone-950/40 md:hidden"
               onClick={() => setDrawer(false)}
             />
+            {/* Opens on a spring, closes fast: after a tap on a page the new page should show at once. */}
             <motion.aside
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
-              exit={{ x: "-100%" }}
+              exit={{ x: "-100%", transition: { duration: 0.15, ease: "easeIn" } }}
               transition={{ type: "spring", stiffness: 380, damping: 36 }}
               className="fixed inset-y-0 left-0 z-50 flex w-72 bg-stone-50 shadow-2xl dark:bg-neutral-950 md:hidden"
             >
