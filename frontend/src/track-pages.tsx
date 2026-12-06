@@ -43,6 +43,7 @@ import {
 } from "./api/tracks";
 import { cn } from "./lib";
 import type { CommentKind, Playback, ReleaseDetails, Track, TrackComment } from "./types";
+import { VolumeControl, useVolume } from "./volume";
 
 /** 75 → "1:15", 3725 → "1:02:05". */
 export const formatTime = (seconds: number) => {
@@ -611,6 +612,10 @@ function Waveform({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playback.url]);
 
+  // Runs after the player effect above, so a player rebuilt for a new version gets the volume too.
+  const volume = useVolume();
+  useEffect(() => ws.current?.setVolume(volume), [volume, playback.url]);
+
   // Theme follows the app without rebuilding the player.
   useEffect(() => {
     ws.current?.setOptions({
@@ -654,6 +659,7 @@ function Waveform({
         <span className="text-sm tabular-nums text-stone-500 dark:text-neutral-400">
           {formatTime(time)} / {formatTime(playback.durationSeconds)}
         </span>
+        <VolumeControl />
         <div className="flex-1" />
         {extra}
       </div>
