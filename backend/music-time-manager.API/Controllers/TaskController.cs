@@ -67,8 +67,8 @@ public class TaskController : ControllerBase
             .Select(st => new SubtaskResponse(
                 st.Id,
                 st.Title,
-                result.Value.task.Status,
-                result.Value.task.DueDate < DateTime.UtcNow && result.Value.task.Status != CoreStatus.Done,
+                st.Status,
+                result.Value.task.IsOverdue && st.Status != CoreStatus.Done,
                 result.Value.task.Id))
             .ToList();
         
@@ -79,12 +79,13 @@ public class TaskController : ControllerBase
             result.Value.task.DueDate,
             result.Value.task.CreatedAt,
             result.Value.task.Status,
-            result.Value.task.DueDate < DateTime.UtcNow && result.Value.task.Status != CoreStatus.Done,
+            result.Value.task.IsOverdue,
             result.Value.task.CreatedBy,
             result.Value.task.RecreatedFromTaskId,
             assigneesResponse,
             subtasksResponse,
-            DurationMinutes: result.Value.task.DurationMinutes);
+            DurationMinutes: result.Value.task.DurationMinutes,
+            RecreatedFromTitle: result.Value.task.RecreatedFromTitle);
         
         return Ok(response);
     }
@@ -179,6 +180,7 @@ public class TaskController : ControllerBase
             request.Title,
             request.Description,
             request.AssigneeIds,
+            request.KeepSubtasks,
             ct);
         
         if(result.IsFailure) return _failureHandler.HandleFailure(result, HttpContext);

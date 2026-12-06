@@ -45,7 +45,7 @@ public class SubtaskController : ControllerBase
                 Id: s.Id,
                 Title: s.Title,
                 Status: s.Status,
-                IsOverdue: subtasks.Value.dateTimes[s.Id] < DateTime.Now && s.Status != CoreStatus.Done,
+                IsOverdue: subtasks.Value.dateTimes[s.Id] < DateTime.UtcNow && s.Status != CoreStatus.Done,
                 TaskId: s.TaskId))
             .ToList();
         

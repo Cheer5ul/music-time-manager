@@ -147,7 +147,7 @@ export function useDeleteGroupMutation() {
 }
 export const useMembersQuery = () => {
   const g = useGroupId();
-  return useQuery({ queryKey: membersKey(g), queryFn: () => getMembers(g) });
+  return useQuery({ queryKey: membersKey(g), queryFn: () => getMembers(g), enabled: !!g });
 };
 /** Group members as plain users: what assignee pickers need. */
 export const useUsersQuery = () => {

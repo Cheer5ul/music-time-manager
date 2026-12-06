@@ -1,12 +1,13 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { updateTask, type UpdateTaskRequest } from "./api/tasks";
+import { updateTask, updateTaskStatus, type UpdateTaskRequest } from "./api/tasks";
+import { useConfirm } from "./confirm";
 import { getApiErrorMessage } from "./api/client";
 import { durationLabel, timeRange } from "./date-picker";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertCircle, CalendarRange, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CalendarClock, Clock4, List, FolderKanban, Hourglass, Inbox, Lock, Plus, Users } from "lucide-react";
+import { AlertCircle, CalendarRange, CheckCircle2, ChevronDown, Circle, ChevronLeft, ChevronRight, CalendarClock, Clock4, List, FolderKanban, Hourglass, Inbox, Lock, Plus, Users } from "lucide-react";
 import { Button, Card, EmptyState, Skeleton } from "./components";
 import { useMeQuery, useMyTasksQuery, usePersonalQuery } from "./api/hooks";
 import { cn, colorFor, hueFor, isSameDay, pageMotion } from "./lib";
@@ -235,8 +236,18 @@ const HOUR_PX = 44;
 
 const SNAP = 15;
 const MIN_BLOCK = 15;
-/** Minutes a block covers: its duration, or one hour for a plain deadline; never past midnight. */
-const blockLength = (top: number, task: Task) => Math.min(task.durationMinutes ?? 60, 24 * 60 - top);
+/** Rows a plain deadline (no duration) takes: a one-line chip, not an hour-long block. */
+const PLAIN_SLOT = 30;
+/** Minutes a block covers: its duration, or a short slot for a plain deadline; never past midnight. */
+const blockLength = (top: number, task: Task) => Math.min(task.durationMinutes ?? PLAIN_SLOT, 24 * 60 - top);
+
+/** Plain deadline: a check circle, like a to-do; timed task: a colored dot, like an event. */
+function TaskMark({ task, className }: { task: Task; className?: string }) {
+  const color = colorFor(task.groupId ?? "");
+  if (task.durationMinutes) return <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", className)} style={{ background: color }} />;
+  const Icon = task.status === "Done" ? CheckCircle2 : Circle;
+  return <Icon size={12} strokeWidth={2.25} className={cn("shrink-0", className)} style={{ color }} />;
+}
 
 /** Overlapping tasks share the width, like a day view in a calendar app. */
 function layoutDay(tasks: Task[]) {
@@ -284,6 +295,29 @@ function DayTimeline({ day, tasks, onOpen }: { day: Date; tasks: Task[]; onOpen:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [day.toDateString()]);
   const drag = useTimelineDrag(day, scroller);
+  const queryClient = useQueryClient();
+  const confirm = useConfirm();
+  // The check circle of a plain task: mark done (asked first, undo in the toast) or reopen.
+  const toggleDone = async (task: Task) => {
+    const groupId = task.groupId!;
+    const done = task.status === "Done";
+    if (!done && !(await confirm({ title: t("task.confirmDoneTitle"), text: task.title ?? undefined, confirmLabel: t("task.confirmDoneButton") }))) return;
+    const refresh = () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["me", "tasks"] }),
+      queryClient.invalidateQueries({ queryKey: ["groups", groupId, "tasks"] }),
+    ]);
+    try {
+      await updateTaskStatus(groupId, task.id, done ? "ToDo" : "Done");
+      await refresh();
+      if (!done)
+        toast.success(t("task.completedToast", { title: task.title }), {
+          action: { label: t("task.undo"), onClick: () => void updateTaskStatus(groupId, task.id, task.status).then(refresh) },
+          duration: 8000,
+        });
+    } catch (error) {
+      toast.error(getApiErrorMessage(error));
+    }
+  };
   const createAt = (hour: number) => {
     const due = new Date(day);
     due.setHours(hour, 0, 0, 0);
@@ -315,6 +349,43 @@ function DayTimeline({ day, tasks, onOpen }: { day: Date; tasks: Task[]; onOpen:
           const start = new Date(day);
           start.setHours(0, top, 0, 0);
           const short = (length / 60) * HOUR_PX < 34;
+          const box = {
+            top: (top / 60) * HOUR_PX + 1,
+            left: `calc(2.75rem + (100% - 2.75rem - 4px) * ${lane / lanes})`,
+            width: `calc((100% - 2.75rem - 4px) / ${lanes} - 2px)`,
+          };
+          // A plain deadline is a moment, not a span: a to-do chip with a check circle, moved but never stretched.
+          if (!task.durationMinutes)
+            return (
+              <button
+                key={task.id}
+                onClick={() => !drag.consumeClick() && onOpen(task)}
+                onPointerDown={(e) => drag.start(e, task, "move", top0, length0)}
+                className={cn(
+                  "absolute flex touch-pan-y select-none items-center gap-1.5 overflow-hidden rounded-md border bg-white px-1.5 text-left text-xs leading-none shadow-sm transition hover:bg-stone-50 dark:bg-neutral-900 dark:hover:bg-neutral-800",
+                  done && "opacity-50",
+                  live && "z-20 cursor-grabbing shadow-lg ring-2 ring-stone-900/20 dark:ring-white/30",
+                  !live && task.groupId && "cursor-grab",
+                )}
+                style={{ ...box, height: 20, borderColor: `hsl(${hue} 45% 48% / 0.45)` }}
+              >
+                {/* The circle completes the task; the rest of the chip opens and drags it. */}
+                <span
+                  role="button"
+                  tabIndex={0}
+                  aria-label={done ? t("task.reopen") : t("status.complete")}
+                  title={done ? t("task.reopen") : t("status.complete")}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => { e.stopPropagation(); void toggleDone(task); }}
+                  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); void toggleDone(task); } }}
+                  className="-m-1 grid shrink-0 cursor-pointer place-items-center rounded-full p-1 transition hover:scale-110 hover:bg-stone-100 dark:hover:bg-neutral-800"
+                >
+                  <TaskMark task={task} />
+                </span>
+                <span className={cn("min-w-0 truncate font-medium text-stone-800 dark:text-neutral-100", done && "line-through")}>{task.title ?? t("task.noTitle")}</span>
+                <span className={cn("ml-auto shrink-0 tabular-nums", task.isOverdue && !live ? "text-red-600 dark:text-red-400" : "text-stone-500 dark:text-neutral-400")}>{fmtTime(start)}</span>
+              </button>
+            );
           return (
             <button
               key={task.id}
@@ -328,17 +399,15 @@ function DayTimeline({ day, tasks, onOpen }: { day: Date; tasks: Task[]; onOpen:
                 !live && task.groupId && "cursor-grab",
               )}
               style={{
-                top: (top / 60) * HOUR_PX + 1,
+                ...box,
                 height: Math.max(16, (length / 60) * HOUR_PX - 2),
-                left: `calc(2.75rem + (100% - 2.75rem - 4px) * ${lane / lanes})`,
-                width: `calc((100% - 2.75rem - 4px) / ${lanes} - 2px)`,
                 background: `hsl(${hue} 55% 52% / ${live ? 0.28 : 0.16})`,
                 borderColor: `hsl(${hue} 45% 48%)`,
               }}
             >
               <span className={cn("block truncate font-semibold text-stone-800 dark:text-neutral-100", done && "line-through")}>{task.title ?? t("task.noTitle")}</span>
               <span className={cn("block shrink-0 truncate tabular-nums", task.isOverdue && !live ? "text-red-600 dark:text-red-400" : "text-stone-500 dark:text-neutral-400")}>
-                {live || task.durationMinutes ? timeRange(start, length, i18n.language) : fmtTime(start)}
+                {timeRange(start, length, i18n.language)}
               </span>
               {/* Bottom edge: drag to change the length. */}
               <span
@@ -645,7 +714,7 @@ export function CalendarPage() {
                               task.isOverdue ? "bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300" : "bg-white text-stone-700 shadow-[0_0_0_1px_rgba(28,25,23,0.06)] dark:bg-neutral-800 dark:text-neutral-200",
                             )}
                           >
-                            <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: colorFor(task.groupId ?? "") }} />
+                            <TaskMark task={task} />
                             <span className="truncate">{task.title}</span>
                           </span>
                         ))}
@@ -694,11 +763,11 @@ export function CalendarPage() {
                   onClick={() => open(task)}
                   className="flex w-full items-start gap-2.5 rounded-lg border border-stone-200/80 px-3 py-2 text-left transition hover:border-stone-300 hover:bg-stone-50 dark:border-neutral-800 dark:hover:bg-neutral-800/50"
                 >
-                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: colorFor(task.groupId ?? "") }} />
+                  <TaskMark task={task} className={task.durationMinutes ? "mt-1.5 h-2 w-2" : "mt-1"} />
                   <span className="min-w-0">
                     <span className={cn("block truncate text-sm font-medium", task.status === "Done" && "line-through opacity-50")}>{task.title}</span>
                     <span className={cn("text-xs", task.isOverdue ? "text-red-600" : "text-stone-500 dark:text-neutral-400")}>
-                      {fmt({ hour: "2-digit", minute: "2-digit" }, new Date(task.dueDate))}
+                      {task.durationMinutes ? timeRange(new Date(task.dueDate), task.durationMinutes, i18n.language) : fmt({ hour: "2-digit", minute: "2-digit" }, new Date(task.dueDate))}
                       {task.groupName && task.groupId !== personalId ? ` · ${task.groupName}` : ` · ${t("task.personal")}`}
                     </span>
                   </span>

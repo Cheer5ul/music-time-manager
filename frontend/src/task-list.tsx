@@ -10,6 +10,7 @@ import { GroupProvider, useGroupId, useMembersQuery, usePersonalQuery, useTaskSt
 import { updateTaskStatus } from "./api/tasks";
 import { useConfirm } from "./confirm";
 import { cn, colorFor, dueLabel } from "./lib";
+import { timeRange } from "./date-picker";
 import type { Task, TaskStatus } from "./types";
 import { RecreateTaskModal } from "./task-modals";
 import { TaskDetailsModal } from "./task-details";
@@ -46,7 +47,7 @@ type RowProps = {
 };
 
 function TaskRowInner({ task, showProject, onOpen, onRecreate }: RowProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const mutation = useTaskStatusMutation();
   const members = useMembersQuery();
   const done = task.status === "Done";
@@ -125,7 +126,13 @@ function TaskRowInner({ task, showProject, onOpen, onRecreate }: RowProps) {
             <StatusPill task={task} />
             <span className={cn("inline-flex items-center gap-1", task.isOverdue && "text-red-600 dark:text-red-400")}>
               <Clock3 size={13} /> {dueLabel(task.dueDate)}
+              {task.durationMinutes ? ` – ${timeRange(new Date(new Date(task.dueDate).getTime() + task.durationMinutes * 60_000), null, i18n.language)}` : ""}
             </span>
+            {task.recreatedFromTitle && (
+              <span className="inline-flex items-center gap-1" title={t("task.recreatedFrom", { title: task.recreatedFromTitle })}>
+                <RotateCcw size={12} /> {t("task.recreated")}
+              </span>
+            )}
             {subtasks.length > 0 && (
               <span className="inline-flex items-center gap-1">
                 <ListTree size={13} /> {completed}/{subtasks.length}
@@ -162,12 +169,13 @@ function TaskRowInner({ task, showProject, onOpen, onRecreate }: RowProps) {
         <div className="flex shrink-0 items-center gap-2">
           {!isPersonal && <AvatarGroup users={assignees} max={3} />}
           {task.isOverdue ? (
+            // Shown on every screen: on a phone it is the only way to recreate an overdue task.
             <button
               onClick={(e) => {
                 e.stopPropagation();
                 onRecreate(task);
               }}
-              className="hidden items-center gap-1 rounded-lg border border-stone-200 px-2.5 py-1 text-xs font-medium text-stone-700 transition hover:bg-stone-100 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800 sm:inline-flex"
+              className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-2.5 py-1 text-xs font-medium text-stone-700 transition hover:bg-stone-100 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
             >
               {/* A release step is moved, not copied: the copy would fall out of the release. */}
               {task.releaseId ? (

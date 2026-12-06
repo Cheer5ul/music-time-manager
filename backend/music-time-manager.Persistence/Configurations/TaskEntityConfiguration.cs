@@ -34,6 +34,9 @@ public class TaskEntityConfiguration : IEntityTypeConfiguration<TaskEntity>
 
         builder.Property(task => task.RecreatedFromTaskId);
 
+        builder.Property(task => task.RecreatedFromTitle)
+            .HasMaxLength(Task.MAX_TITLE_LENGTH);
+
         builder.HasOne(task => task.RecreatedFromTask)
             .WithMany(task => task.RecreatedTasks)
             .HasForeignKey(task => task.RecreatedFromTaskId)

@@ -355,6 +355,10 @@ namespace music_time_manager.Persistence.Migrations
                     b.Property<Guid?>("RecreatedFromTaskId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("RecreatedFromTitle")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<Guid?>("ReleaseId")
                         .HasColumnType("uuid");
 

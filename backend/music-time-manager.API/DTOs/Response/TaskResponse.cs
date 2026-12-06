@@ -20,17 +20,18 @@ public record TaskResponse(
     int? DurationMinutes = null,
     // Set when the task is a step of a release: the UI links to the release screen.
     Guid? ReleaseId = null,
-    string? ReleaseTitle = null
+    string? ReleaseTitle = null,
+    string? RecreatedFromTitle = null
     )
 {
     public static TaskResponse From(TaskWithAssignees item, Guid? groupId = null, string? groupName = null)
     {
         var t = item.Task;
-        var isOverdue = t.DueDate < DateTime.UtcNow && t.Status != CoreStatus.Done;
+        var isOverdue = t.IsOverdue;
         return new TaskResponse(t.Id, t.Title, t.Description, t.DueDate, t.CreatedAt, t.Status, isOverdue,
             t.CreatedBy, t.RecreatedFromTaskId,
             item.Assignees.Select(a => new UserResponseWithId(a.UserId, a.UserName ?? string.Empty)).ToList(),
             t.SubTasks.Select(st => new SubtaskResponse(st.Id, st.Title, st.Status, isOverdue && st.Status != CoreStatus.Done, t.Id)).ToList(),
-            groupId, groupName, t.DurationMinutes, item.ReleaseId, item.ReleaseTitle);
+            groupId, groupName, t.DurationMinutes, item.ReleaseId, item.ReleaseTitle, t.RecreatedFromTitle);
     }
 }

@@ -21,6 +21,8 @@ public class TaskEntity
     public int? ReleasePosition { get; set; }
     public Guid? RecreatedFromTaskId { get; set; }
     public TaskEntity? RecreatedFromTask { get; set; }
+    /// <summary>Title of the replaced task, kept because the replaced task is deleted.</summary>
+    public string? RecreatedFromTitle { get; set; }
     public ICollection<TaskEntity> RecreatedTasks { get; set; } = new List<TaskEntity>();
     public ICollection<SubtaskEntity> SubtaskEntities { get; set; } = new List<SubtaskEntity>();
     public ICollection<TaskAssigneeEntity> TaskAssignees { get; set; } = new List<TaskAssigneeEntity>();

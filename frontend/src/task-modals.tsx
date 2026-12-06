@@ -304,8 +304,11 @@ export function RecreateTaskModal({
   const [description, setDescription] = useState("");
   const [dueDate, setDueDate] = useState(tomorrowEvening);
   const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
+  const [keepSubtasks, setKeepSubtasks] = useState(true);
+  const subtaskCount = task?.subtasks?.length ?? 0;
   useEffect(() => {
     if (task) {
+      setKeepSubtasks(true);
       setTitle(task.title ?? "");
       setDescription(task.description ?? "");
       setAssigneeIds(task.assignees?.map((user) => user.id) ?? []);
@@ -324,7 +327,9 @@ export function RecreateTaskModal({
       title?: string;
       description?: string;
       assigneeIds?: string[];
+      keepSubtasks?: boolean;
     } = { dueDate: dueDate.toISOString() };
+    if (subtaskCount > 0 && !keepSubtasks) body.keepSubtasks = false;
     if (title !== (task.title ?? "")) body.title = title;
     if (description !== (task.description ?? ""))
       body.description = description;
@@ -376,6 +381,32 @@ export function RecreateTaskModal({
                 <DueDatePicker value={dueDate} onChange={setDueDate} />
               </div>
               <AssigneePicker value={assigneeIds} onChange={setAssigneeIds} />
+              {/* Asked only when there is something to lose; kept by default. */}
+              {subtaskCount > 0 && (
+                <div className="text-sm font-medium">
+                  <p className="mb-1.5">{t("task.keepSubtasks", { count: subtaskCount })}</p>
+                  <div className="flex gap-2" role="radiogroup" aria-label={t("task.keepSubtasks", { count: subtaskCount })}>
+                    {([true, false] as const).map((value) => (
+                      <button
+                        key={String(value)}
+                        type="button"
+                        role="radio"
+                        aria-checked={keepSubtasks === value}
+                        onClick={() => setKeepSubtasks(value)}
+                        className={cn(
+                          "rounded-full border px-3 py-1 text-xs font-medium transition",
+                          keepSubtasks === value
+                            ? "border-stone-900 bg-stone-900 text-white dark:border-white dark:bg-white dark:text-stone-900"
+                            : "border-stone-200 text-stone-600 hover:border-stone-300 dark:border-neutral-700 dark:text-neutral-300",
+                        )}
+                      >
+                        {t(value ? "task.keepSubtasksYes" : "task.keepSubtasksNo")}
+                      </button>
+                    ))}
+                  </div>
+                  {!keepSubtasks && <p className="mt-1.5 text-xs font-normal text-red-600 dark:text-red-400">{t("task.keepSubtasksDropHint")}</p>}
+                </div>
+              )}
               {recreate.isError && (
                 <p className="text-sm text-red-700">
                   {getApiErrorMessage(recreate.error)}
