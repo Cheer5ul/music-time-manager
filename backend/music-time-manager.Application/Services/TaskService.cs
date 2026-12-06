@@ -182,6 +182,7 @@ public class TaskService : ITaskService
         string? newTitle,
         string? newDescription,
         List<Guid>? newAssigneeIds,
+        bool keepSubtasks = true,
         CancellationToken ct = default)
     {
         var doesTaskExist = await _taskRepository.DoesTaskExist(groupId, taskId, ct);
@@ -196,7 +197,8 @@ public class TaskService : ITaskService
             subtasks: new List<Subtask>(),
             description: newDescription ?? originalTask.Description,
             recreatedFromTaskId: taskId,
-            durationMinutes: originalTask.DurationMinutes);
+            durationMinutes: originalTask.DurationMinutes,
+            recreatedFromTitle: originalTask.Title);
 
         if(newTask.IsFailure) return Result.Failures(newTask.Errors);
 
@@ -204,7 +206,7 @@ public class TaskService : ITaskService
         var notMember = await FindNonMember(groupId, assigneeIds, ct);
         if (notMember is not null) return Result.Failures([TaskErrors.AssigneeNotInGroup(notMember.Value)]);
 
-        await _taskRepository.RecreateTask(groupId, newTask.Value!, assigneeIds, ct);
+        await _taskRepository.RecreateTask(groupId, newTask.Value!, assigneeIds, keepSubtasks, ct);
         return Result.Success;
     }
 

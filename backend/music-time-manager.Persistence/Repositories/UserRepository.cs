@@ -52,7 +52,7 @@ public class UserRepository : IUserRepository
             .Where(ta => ta.UserId == userId
                          && ta.Task.GroupId == groupId
                          && ta.Task.Status != Status.Done
-                         && ta.Task.DueDate < DateTime.UtcNow)
+                         && ta.Task.DueDate.AddMinutes(ta.Task.DurationMinutes ?? 0) < DateTime.UtcNow)
             .CountAsync(ct);
 
         var missedSubtaskCount = await _dbContext.SubtaskAssignees
@@ -60,7 +60,7 @@ public class UserRepository : IUserRepository
             .Where(sa => sa.UserId == userId
                          && sa.Subtask.Task.GroupId == groupId
                          && sa.Subtask.Status != Status.Done
-                         && sa.Subtask.Task.DueDate < DateTime.UtcNow)
+                         && sa.Subtask.Task.DueDate.AddMinutes(sa.Subtask.Task.DurationMinutes ?? 0) < DateTime.UtcNow)
             .CountAsync(ct);
 
         return (completedTasksCount + completedSubtasksCount, missedTaskCount + missedSubtaskCount);

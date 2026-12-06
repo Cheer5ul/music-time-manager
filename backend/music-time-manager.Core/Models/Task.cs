@@ -13,8 +13,9 @@ public class Task
     private Task(
         Guid id, string title, DateTime dueDate, DateTime createdAt, Status status,
         Guid createdBy, List<Subtask> subtasks, string? description, Guid? recreatedFromTaskId,
-        int? durationMinutes)
+        int? durationMinutes, string? recreatedFromTitle)
     {
+        RecreatedFromTitle = recreatedFromTitle;
         DurationMinutes = durationMinutes;
         Id = id;
         Title = title;
@@ -37,11 +38,17 @@ public class Task
     public Status Status { get; private set; }
     public Guid CreatedBy { get; private set; }
     public Guid? RecreatedFromTaskId { get; private set; }
+    /// <summary>Title of the overdue task this one replaced; the old task itself is deleted.</summary>
+    public string? RecreatedFromTitle { get; private set; }
+    /// <summary>When the task becomes overdue: the end for a timed task, the moment itself for a plain one.</summary>
+    public DateTime EndsAt => DueDate.AddMinutes(DurationMinutes ?? 0);
+    public bool IsOverdue => Status != Status.Done && EndsAt < DateTime.UtcNow;
     public ICollection<Subtask> SubTasks { get; private set; } 
 
     public static ResultT<Task> Create(string title, DateTime dueDate,
         Guid createdBy, List<Subtask> subtasks, 
-        string? description, Guid? recreatedFromTaskId, int? durationMinutes = null)
+        string? description, Guid? recreatedFromTaskId, int? durationMinutes = null,
+        string? recreatedFromTitle = null)
     {
         List<Error> errors = [];
 
@@ -81,18 +88,19 @@ public class Task
             description: description,
             recreatedFromTaskId: recreatedFromTaskId,
             subtasks: subtasks,
-            durationMinutes: durationMinutes);
+            durationMinutes: durationMinutes,
+            recreatedFromTitle: recreatedFromTitle);
         
         return ResultT<Task>.Success(task);
     }
 
     public static Task Reconstitute(Guid id, string title, DateTime dueDate, DateTime createdAt, Status status,
         Guid createdBy, List<Subtask> subtasks, string? description, Guid? recreatedFromTaskId,
-        int? durationMinutes = null)
+        int? durationMinutes = null, string? recreatedFromTitle = null)
     {
         return new Task(
             id, title, dueDate, createdAt, status, createdBy, subtasks, description, recreatedFromTaskId,
-            durationMinutes);
+            durationMinutes, recreatedFromTitle);
     }
 
     private static bool IsValidDuration(int? minutes) =>
