@@ -17,7 +17,10 @@ import { isUnauthorized, useGroupsQuery, useMeQuery } from "./api/hooks";
 function SessionGate() {
   const session = useMeQuery();
   useLiveEvents(session.data?.status === "Approved" ? session.data.id : undefined);
-  useTaskReminders(session.data?.status === "Approved");
+  useTaskReminders(
+    session.data?.status === "Approved",
+    isUnauthorized(session.error) || (!!session.data && session.data.status !== "Approved"),
+  );
   // Keep showing the app while a background refetch fails; a server restart is not a logout.
   if (session.data) {
     if (session.data.status === "Pending") return <PendingScreen />;

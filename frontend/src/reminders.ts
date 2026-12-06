@@ -93,11 +93,22 @@ async function ensureSetUp() {
   return true;
 }
 
-async function reschedule(tasks: Task[], minutes: number) {
-  if (!(await ensureSetUp())) return;
+async function cancelPending() {
   const pending = await LocalNotifications.getPending();
   if (pending.notifications.length)
     await LocalNotifications.cancel({ notifications: pending.notifications.map(({ id }) => ({ id })) });
+}
+
+/** On sign-out: task titles must not keep popping up, and "Done" must not act under the next account. */
+export async function clearReminders() {
+  if (!isNativeApp) return;
+  await cancelPending();
+  await LocalNotifications.removeAllDeliveredNotifications();
+}
+
+async function reschedule(tasks: Task[], minutes: number) {
+  if (!(await ensureSetUp())) return;
+  await cancelPending();
   const planned = plannedReminders(tasks, minutes, Date.now());
   if (planned.length)
     await LocalNotifications.schedule({
@@ -105,12 +116,19 @@ async function reschedule(tasks: Task[], minutes: number) {
     });
 }
 
-/** Keeps the phone's reminders in step with my assigned tasks: every refetch (live events included) reschedules. */
-export function useTaskReminders(enabled: boolean) {
+/**
+ * Keeps the phone's reminders in step with my assigned tasks: every refetch (live events included) reschedules.
+ * signedOut clears them; a server that is asleep or offline does not, since reminders must work without it.
+ */
+export function useTaskReminders(enabled: boolean, signedOut: boolean) {
   const active = enabled && isNativeApp;
   const queryClient = useQueryClient();
   const tasks = useMyTasksQuery(true, active);
   const minutes = useReminderMinutes();
+
+  useEffect(() => {
+    if (signedOut) void clearReminders().catch(() => undefined);
+  }, [signedOut]);
 
   useEffect(() => {
     if (!active || !tasks.data || minutes === null) return;

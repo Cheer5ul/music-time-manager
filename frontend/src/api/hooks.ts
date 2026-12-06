@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tansta
 import { useParams } from "react-router-dom";
 import axios from "axios";
 import { apiClient } from "./client";
+import { clearReminders } from "../reminders";
 import { getMe, login, logout, register, type Credentials } from "./auth";
 import {
   assignTaskUsers,
@@ -105,7 +106,10 @@ export function useLogoutMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: logout,
-    onSettled: () => queryClient.clear(),
+    onSettled: () => {
+      queryClient.clear();
+      void clearReminders().catch(() => undefined);
+    },
   });
 }
 
