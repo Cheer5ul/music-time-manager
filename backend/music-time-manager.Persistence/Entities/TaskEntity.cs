@@ -9,6 +9,7 @@ public class TaskEntity
     public string? Description { get; set; }
     public DateTime DueDate { get; set; }
     public int? DurationMinutes { get; set; }
+    public int[]? ReminderMinutes { get; set; }
     public DateTime CreatedAt { get; set; }
     public Status Status { get; set; }
     public Guid CreatedBy { get; set; }

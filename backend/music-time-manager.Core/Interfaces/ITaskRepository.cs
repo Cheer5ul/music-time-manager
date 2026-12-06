@@ -42,6 +42,7 @@ public interface ITaskRepository
     Task UpdateTaskDescription(Guid taskId, string description, CancellationToken ct = default);
     Task UpdateTaskDueDate(Guid taskId, DateTime dueDate, CancellationToken ct = default);
     Task UpdateTaskDuration(Guid taskId, int? durationMinutes, CancellationToken ct = default);
+    Task UpdateTaskReminders(Guid taskId, int[] reminderMinutes, CancellationToken ct = default);
     Task UpdateSubtaskTitle(Guid subtaskId, string title, CancellationToken ct = default);
     Task UpdateSubtaskStatus(Guid subtaskId, Status status, CancellationToken ct = default);
     /// <summary>Adds the task, moves the original's subtasks to it when asked, deletes the original.</summary>

@@ -392,6 +392,9 @@ namespace music_time_manager.Persistence.Migrations
                     b.Property<int?>("ReleasePosition")
                         .HasColumnType("integer");
 
+                    b.PrimitiveCollection<int[]>("ReminderMinutes")
+                        .HasColumnType("integer[]");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(50)

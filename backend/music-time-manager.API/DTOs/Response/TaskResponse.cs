@@ -21,7 +21,8 @@ public record TaskResponse(
     // Set when the task is a step of a release: the UI links to the release screen.
     Guid? ReleaseId = null,
     string? ReleaseTitle = null,
-    string? RecreatedFromTitle = null
+    string? RecreatedFromTitle = null,
+    int[]? ReminderMinutes = null
     )
 {
     public static TaskResponse From(TaskWithAssignees item, Guid? groupId = null, string? groupName = null)
@@ -32,6 +33,7 @@ public record TaskResponse(
             t.CreatedBy, t.RecreatedFromTaskId,
             item.Assignees.Select(a => new UserResponseWithId(a.UserId, a.UserName ?? string.Empty)).ToList(),
             t.SubTasks.Select(st => new SubtaskResponse(st.Id, st.Title, st.Status, isOverdue && st.Status != CoreStatus.Done, t.Id)).ToList(),
-            groupId, groupName, t.DurationMinutes, item.ReleaseId, item.ReleaseTitle, t.RecreatedFromTitle);
+            groupId, groupName, t.DurationMinutes, item.ReleaseId, item.ReleaseTitle, t.RecreatedFromTitle,
+            t.ReminderMinutes);
     }
 }
