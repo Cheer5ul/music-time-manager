@@ -68,6 +68,8 @@ export interface Task {
   dueDate: string;
   /** Length from dueDate; overdue once it ends. Null is a plain deadline: overdue at dueDate, a to-do chip in the calendar. */
   durationMinutes?: number | null;
+  /** Minutes before dueDate to remind assignees in the mobile app. Null: the app's default lead time; empty: none. */
+  reminderMinutes?: number[] | null;
   createdAt: string;
   status: TaskStatus;
   isOverdue: boolean;

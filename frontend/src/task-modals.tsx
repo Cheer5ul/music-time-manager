@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Lock, X } from "lucide-react";
 import { DueDatePicker } from "./date-picker";
+import { ReminderPicker, useDefaultReminders } from "./reminder-picker";
 import { AnimatePresence, motion } from "framer-motion";
 import { Avatar, Button, Card, Input } from "./components";
 import { getApiErrorMessage } from "./api/client";
@@ -102,6 +103,8 @@ function CreateTaskForm({ personal, initialDue, assignMe, projectName, onDone }:
   const [description, setDescription] = useState("");
   const [dueDate, setDueDate] = useState<Date>(initialDue);
   const [duration, setDuration] = useState<number | null>(null);
+  const defaultReminders = useDefaultReminders();
+  const [reminders, setReminders] = useState<number[] | null>(null);
   // Outside a project page the author is the natural assignee, so the task lands in "my tasks".
   const [assigneeIds, setAssigneeIds] = useState<string[]>(assignMe && me.data ? [me.data.id] : []);
   const confirm = useConfirm();
@@ -125,6 +128,7 @@ function CreateTaskForm({ personal, initialDue, assignMe, projectName, onDone }:
           description: description.trim() || undefined,
           dueDate: dueDate.toISOString(),
           durationMinutes: duration ?? undefined,
+          reminderMinutes: reminders ?? defaultReminders,
         },
         assigneeIds: personal && me.data ? [me.data.id] : assigneeIds,
       });
@@ -158,6 +162,7 @@ function CreateTaskForm({ personal, initialDue, assignMe, projectName, onDone }:
         <p className="mb-1.5 text-sm font-medium">{t("common.dueDate")}</p>
         <DueDatePicker value={dueDate} onChange={setDueDate} duration={duration} onDurationChange={setDuration} />
       </div>
+      <ReminderPicker value={reminders ?? defaultReminders} onChange={setReminders} />
       {!personal && (
         <AssigneePicker
           value={assigneeIds}

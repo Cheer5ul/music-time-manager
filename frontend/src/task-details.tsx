@@ -2,7 +2,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
-import { Check, Clock3, Lock, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { Bell, Check, Clock3, Lock, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { Avatar, AvatarGroup, Button, Card, Input } from "./components";
 import { getApiErrorMessage } from "./api/client";
 import {
@@ -25,6 +25,7 @@ import {
 import { useConfirm } from "./confirm";
 import { cn, colorFor, dueLabel } from "./lib";
 import { DueDatePicker, timeRange } from "./date-picker";
+import { ReminderPicker, reminderLabel, useDefaultReminders } from "./reminder-picker";
 import type { UpdateTaskRequest } from "./api/tasks";
 import { StatusPill } from "./task-list";
 import type { Subtask, Task, TaskStatus, User } from "./types";
@@ -335,10 +336,14 @@ function EditTaskForm({
   const [description, setDescription] = useState(task.description ?? "");
   const [dueDate, setDueDate] = useState(() => new Date(task.dueDate));
   const [duration, setDuration] = useState<number | null>(task.durationMinutes ?? null);
+  const defaultReminders = useDefaultReminders();
+  const [reminders, setReminders] = useState<number[] | null>(task.reminderMinutes ?? null);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const body: UpdateTaskRequest = {};
     if (duration !== (task.durationMinutes ?? null)) body.durationMinutes = duration ?? 0;
+    // Untouched default stays null on the server, so a later change of the default still applies.
+    if (reminders !== (task.reminderMinutes ?? null)) body.reminderMinutes = reminders ?? defaultReminders;
     if (title !== (task.title ?? "")) body.title = title;
     if (description !== (task.description ?? ""))
       body.description = description;
@@ -369,6 +374,7 @@ function EditTaskForm({
         <p className="mb-1.5">{t("common.dueDate")}</p>
         <DueDatePicker value={dueDate} onChange={setDueDate} duration={duration} onDurationChange={setDuration} />
       </div>
+      <ReminderPicker value={reminders ?? defaultReminders} onChange={setReminders} />
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <Button
           type="button"
@@ -546,6 +552,11 @@ export function TaskDetailsModal({
                             <Clock3 size={13} /> {dueLabel(task.dueDate)}
                             {task.durationMinutes ? ` – ${timeRange(new Date(new Date(task.dueDate).getTime() + task.durationMinutes * 60_000), null, i18n.language)}` : ""}
                           </span>
+                          {task.reminderMinutes && task.reminderMinutes.length > 0 && (
+                            <span className={chipClass}>
+                              <Bell size={12} /> {task.reminderMinutes.map((m) => reminderLabel(m, t)).join(", ")}
+                            </span>
+                          )}
                           {task.recreatedFromTitle && (
                             <span className={chipClass}>
                               <RotateCcw size={12} /> {t("task.recreatedFrom", { title: task.recreatedFromTitle })}

@@ -629,8 +629,8 @@
   },
   "reminders": {
     "title": "Reminders",
-    "text": "Your phone reminds you about tasks assigned to you, even offline.",
-    "leadTime": "Remind me",
+    "text": "Your phone reminds you about tasks assigned to you, even offline. Each task can have its own reminders; this is the default.",
+    "leadTime": "Default reminder",
     "off": "Off",
     "minutes_one": "{{count}} min",
     "minutes_other": "{{count}} min",
@@ -646,6 +646,15 @@
     "exactText": "Without this permission Android may deliver a reminder a few minutes late.",
     "exactAllow": "Allow exact time",
     "blocked": "Notifications are blocked in phone settings, so reminders will not arrive.",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "label": "Remind",
+    "atStart": "When it starts",
+    "hint": "Reminders arrive in the mobile app for every assignee.",
+    "none": "No reminders",
+    "bodyNow": "Starting now · {{time}}"
+  },
+  "cache": {
+    "loading": "Loading fresh tasks…",
+    "offline": "Can't reach the server, showing saved data"
   }
 }

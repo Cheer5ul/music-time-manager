@@ -5,7 +5,7 @@ import { Preferences } from "@capacitor/preferences";
 import i18n from "./i18n";
 import { useMyTasksQuery } from "./api/hooks";
 import type { Task } from "./types";
-import { plannedReminders } from "./reminder-plan";
+import { plannedReminders, reminderOffsets } from "./reminder-plan";
 
 /**
  * Task reminders in the mobile app. The phone schedules them itself, so they fire even while the free-tier
@@ -60,19 +60,22 @@ export function leadTimeLabel(minutes: number) {
   return i18n.t("reminders.minutes", { count: minutes });
 }
 
-/** Stable 28-bit id per task (native code multiplies it by 4 for its alarm request codes). */
-function notificationId(taskId: string) {
+/** Stable 28-bit id per task reminder (native code multiplies it by 4 for its alarm request codes). */
+function notificationId(taskId: string, minutes: number) {
   let hash = 0;
-  for (const char of taskId) hash = (Math.imul(31, hash) + char.charCodeAt(0)) | 0;
+  for (const char of `${taskId}:${minutes}`) hash = (Math.imul(31, hash) + char.charCodeAt(0)) | 0;
   return hash & 0x0fffffff;
 }
 
 function toNativeReminder(task: Task, at: number, minutes: number): NativeReminder {
   const time = new Date(task.dueDate).toLocaleTimeString(i18n.language, { hour: "2-digit", minute: "2-digit" });
   return {
-    id: notificationId(task.id),
+    id: notificationId(task.id, minutes),
     title: task.title ?? "",
-    body: i18n.t("reminders.body", { lead: leadTimeLabel(minutes), time }),
+    body:
+      minutes === 0
+        ? i18n.t("reminders.bodyNow", { time })
+        : i18n.t("reminders.body", { lead: leadTimeLabel(minutes), time }),
     at,
   };
 }
@@ -95,9 +98,11 @@ export async function clearReminders() {
 async function reschedule(tasks: Task[], minutes: number) {
   if (!(await ensureSetUp())) return;
   await TaskReminders.schedule({
-    items: plannedReminders(tasks, minutes, Date.now()).map(({ task, at }) => toNativeReminder(task, at, minutes)),
+    items: plannedReminders(tasks, minutes, Date.now()).map((r) => toNativeReminder(r.task, r.at, r.minutes)),
     // A snoozed reminder stays until its task is done, deleted or unassigned.
-    openIds: tasks.filter((task) => task.status !== "Done").map((task) => notificationId(task.id)),
+    openIds: tasks
+      .filter((task) => task.status !== "Done")
+      .flatMap((task) => reminderOffsets(task, minutes).map((m) => notificationId(task.id, m))),
     snoozeLabel: i18n.t("reminders.snooze", { count: SNOOZE_MINUTES }),
     dismissLabel: i18n.t("reminders.dismiss"),
   });
