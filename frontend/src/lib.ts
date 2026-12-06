@@ -2,6 +2,9 @@ import i18n from "i18next";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
+/** A phone or tablet: popups there open without the keyboard, which would resize the screen mid-animation. */
+export const isTouch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+
 export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
 export const pageMotion = {
   initial: { opacity: 0, y: 8 },

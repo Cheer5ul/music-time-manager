@@ -648,11 +648,12 @@
     "blocked": "Notifications are blocked in phone settings, so reminders will not arrive.",
     "dismiss": "Dismiss",
     "label": "Remind",
-    "atStart": "At start",
+    "atStart": "When it starts",
     "hint": "Reminders arrive in the mobile app for every assignee.",
     "none": "No reminders",
     "bodyNow": "Starting now · {{time}}",
-    "several": "pick any"
+    "several": "pick any",
+    "before": "{{time}} before"
   },
   "cache": {
     "loading": "Loading fresh tasks…",

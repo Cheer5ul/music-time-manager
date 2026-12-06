@@ -18,7 +18,7 @@ import {
   useRecreateTaskMutation,
   useUsersQuery,
 } from "./api/hooks";
-import { cn, colorFor } from "./lib";
+import { cn, colorFor, isTouch } from "./lib";
 import type { Task } from "./types";
 
 function AssigneePicker({
@@ -141,7 +141,7 @@ function CreateTaskForm({ personal, initialDue, assignMe, projectName, onDone }:
       <label className="block text-sm font-medium">
         {t("common.title")}
         <Input
-          autoFocus
+          autoFocus={!isTouch}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder={t("task.titlePlaceholder")}

@@ -22,7 +22,7 @@ export function LogoMark({ size }: { size: number }) {
   return (
     <svg width={size} height={size} viewBox="2 2 20 20" fill="currentColor" aria-hidden>
       <g transform="translate(1 0)">
-        <ellipse cx="5.4" cy="17.2" rx="2.3" ry="1.7" transform="rotate(-20 5.4 17.2)" />
+        <ellipse cx="6.3" cy="17.2" rx="2.3" ry="1.7" transform="rotate(-20 6.3 17.2)" />
         <rect x="6.6" y="4.5" width="1.8" height="12.8" rx="0.9" />
         <rect x="10.1" y="7" width="1.8" height="10" rx="0.9" opacity="0.75" />
         <rect x="13.6" y="8.5" width="1.8" height="7" rx="0.9" opacity="0.5" />

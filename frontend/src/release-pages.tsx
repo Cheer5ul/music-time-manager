@@ -23,7 +23,7 @@ import {
   useUpdateReleaseMutation,
   useUpdateStepMutation,
 } from "./api/releases";
-import { cn, colorFor, pageMotion } from "./lib";
+import { cn, colorFor, pageMotion, isTouch } from "./lib";
 import type { MyRelease, ReleaseDetails, ReleaseStep, Task } from "./types";
 
 const DAY = 86_400_000;
@@ -389,7 +389,7 @@ function ReleaseModal({
               <label className="block">
                 <span className="mb-1.5 block text-sm text-stone-500 dark:text-neutral-400">{t("release.name")}</span>
                 <Input
-                  autoFocus
+                  autoFocus={!isTouch}
                   value={title}
                   maxLength={100}
                   onChange={(e) => setTitle(e.target.value)}
