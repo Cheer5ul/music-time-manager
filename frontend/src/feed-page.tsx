@@ -516,12 +516,13 @@ function AudioPlayer({ media }: { media: FeedMedia }) {
         {isPlaying ? <Pause size={17} className="fill-current" /> : <Play size={17} className="ml-0.5 fill-current" />}
       </button>
       <div className="min-w-0 flex-1">
-        <div className="flex items-baseline justify-between gap-2">
-          <p className="truncate text-sm font-medium">{trackName(media.fileName)}</p>
+        <div className="flex items-center gap-2">
+          <p className="min-w-0 flex-1 truncate text-sm font-medium">{trackName(media.fileName)}</p>
           <span className="shrink-0 text-xs tabular-nums text-stone-500 dark:text-neutral-400">
             {time > 0 ? `${clock(time)} / ` : ""}
             {clock(duration)}
           </span>
+          <VolumeControl className="-my-1.5 ml-1" />
         </div>
         <div
           ref={wave}
@@ -557,7 +558,6 @@ function AudioPlayer({ media }: { media: FeedMedia }) {
           </svg>
         </div>
       </div>
-      <VolumeControl />
     </div>
   );
 }

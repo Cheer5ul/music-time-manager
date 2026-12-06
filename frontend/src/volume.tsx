@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Volume1, Volume2, VolumeX } from "lucide-react";
 import { cn } from "./lib";
@@ -45,7 +45,13 @@ const canSetVolume = (() => {
 export function VolumeControl({ className }: { className?: string }) {
   const { t } = useTranslation();
   const s = useSyncExternalStore(subscribe, () => state);
+  const bar = useRef<HTMLDivElement>(null);
   if (!canSetVolume) return null;
+
+  const seek = (clientX: number) => {
+    const rect = bar.current!.getBoundingClientRect();
+    setVolume({ level: clamp((clientX - rect.left) / rect.width), muted: false });
+  };
 
   const value = s.muted ? 0 : s.level;
   const Icon = value === 0 ? VolumeX : value < 0.5 ? Volume1 : Volume2;
@@ -55,7 +61,7 @@ export function VolumeControl({ className }: { className?: string }) {
 
   return (
     // Desktop only: on a phone the hardware buttons set the level, and the waveform needs the width.
-    <div className={cn("hidden shrink-0 items-center gap-1.5 sm:flex", className)}>
+    <div className={cn("hidden shrink-0 items-center gap-1 sm:flex", className)}>
       <button
         type="button"
         onClick={toggle}
@@ -64,16 +70,39 @@ export function VolumeControl({ className }: { className?: string }) {
       >
         <Icon size={16} />
       </button>
-      <input
-        type="range"
-        min={0}
-        max={1}
-        step={0.05}
-        value={value}
-        onChange={(e) => setVolume({ level: Number(e.target.value), muted: false })}
+      {/* Spotify-style bar: thin track, the knob shows on hover or keyboard focus. */}
+      <div
+        ref={bar}
+        role="slider"
+        tabIndex={0}
         aria-label={t("common.volume")}
-        className="h-1 w-20 cursor-pointer accent-stone-900 dark:accent-neutral-100"
-      />
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(value * 100)}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          seek(e.clientX);
+        }}
+        onPointerMove={(e) => e.currentTarget.hasPointerCapture(e.pointerId) && seek(e.clientX)}
+        onKeyDown={(e) => {
+          const step = { ArrowRight: 0.05, ArrowUp: 0.05, ArrowLeft: -0.05, ArrowDown: -0.05 }[e.key];
+          if (!step) return;
+          e.preventDefault();
+          setVolume({ level: clamp(value + step), muted: false });
+        }}
+        className="group focus-ring relative flex h-5 w-20 cursor-pointer touch-none items-center rounded"
+      >
+        <div className="h-1 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-neutral-700">
+          <div
+            className="h-full rounded-full bg-stone-500 transition-colors group-hover:bg-stone-900 dark:bg-neutral-400 dark:group-hover:bg-neutral-100"
+            style={{ width: `${value * 100}%` }}
+          />
+        </div>
+        <div
+          className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 rounded-full bg-stone-900 opacity-0 shadow transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 dark:bg-neutral-100"
+          style={{ left: `${value * 100}%` }}
+        />
+      </div>
     </div>
   );
 }
