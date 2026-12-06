@@ -54,4 +54,7 @@ public static class StorageKeys
         $"{Release(groupId, releaseId)}tracks/{trackId}/";
     public static string Version(Guid groupId, Guid releaseId, Guid trackId, Guid versionId, string fileName) =>
         $"{Track(groupId, releaseId, trackId)}{versionId}{Path.GetExtension(fileName).ToLowerInvariant()}";
+    /// <summary>Feed attachments sit outside projects: the feed is site-wide.</summary>
+    public static string Post(Guid postId) => $"feed/{postId}/";
+    public static string Media(Guid postId, Guid mediaId, string extension) => $"{Post(postId)}{mediaId}{extension}";
 }

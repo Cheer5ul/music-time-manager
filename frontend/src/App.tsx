@@ -8,6 +8,7 @@ import { ProjectLayout, ProjectMembersPage, ProjectSettingsPage, ProjectTasksPag
 import { CalendarPage, MyTasksPage } from "./home-pages";
 import { MyReleasesPage, ReleasePage, ReleasesPage } from "./release-pages";
 import { AccountPage } from "./account-page";
+import { FeedPage } from "./feed-page";
 import { useLiveEvents } from "./live-events";
 import { isUnauthorized, useGroupsQuery, useMeQuery } from "./api/hooks";
 
@@ -64,6 +65,7 @@ export function App() {
             <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/releases" element={<MyReleasesPage />} />
             <Route path="/releases/:groupId/:releaseId" element={<ReleasePage />} />
+            <Route path="/feed" element={<FeedPage />} />
             <Route path="/settings" element={<AccountPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/p/:groupId" element={<ProjectLayout />}>

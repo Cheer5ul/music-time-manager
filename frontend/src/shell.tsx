@@ -10,6 +10,7 @@ import {
   LogOut,
   Menu,
   Moon,
+  Newspaper,
   Plus,
   Settings,
   ShieldCheck,
@@ -176,6 +177,9 @@ function Sidebar() {
         <NavLink to="/calendar" data-tour="calendar" className={({ isActive }) => navItem(isActive)}>
           <CalendarDays size={17} /> {t("nav.calendar")}
         </NavLink>
+        <NavLink to="/feed" className={({ isActive }) => navItem(isActive)}>
+          <Newspaper size={17} /> {t("nav.feed")}
+        </NavLink>
         {isAdmin && (
           <NavLink to="/admin" className={({ isActive }) => navItem(isActive)}>
             <ShieldCheck size={17} /> {t("nav.admin")}
@@ -278,12 +282,13 @@ export function AppShell() {
         <button onClick={() => setDrawer(true)} aria-label={t("nav.menu")} className="rounded-lg p-1.5 hover:bg-white dark:hover:bg-neutral-800">
           <Menu size={20} />
         </button>
-        <span className="flex items-center gap-2 font-semibold tracking-tight">
+        {/* Same as the sidebar logo: home is "my tasks". */}
+        <Link to="/tasks" className="flex items-center gap-2 rounded-lg font-semibold tracking-tight">
           <span className="grid h-7 w-7 place-items-center rounded-lg bg-stone-900 text-white dark:bg-white dark:text-stone-900">
             <LogoMark size={17} />
           </span>
           TrackFlow
-        </span>
+        </Link>
         <button
           data-tour="newTask"
           onClick={() => window.dispatchEvent(new CustomEvent("open-new-task"))}

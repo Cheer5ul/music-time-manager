@@ -10,7 +10,8 @@
     "myTasks": "My tasks",
     "calendar": "Calendar",
     "projects": "Projects",
-    "menu": "Menu"
+    "menu": "Menu",
+    "feed": "Feed"
   },
   "theme": {
     "toLight": "Use light theme",
@@ -361,7 +362,7 @@
     "emptyAllText": "Create a task in one of your projects.",
     "tabAll": "All mine",
     "tabPersonal": "Personal",
-    "tabProjects": "From projects",
+    "tabProjects": "Projects",
     "hint_all": "Your personal tasks and project tasks assigned to you",
     "hint_personal": "Only you see these",
     "hint_projects": "Work tasks from your projects",
@@ -583,5 +584,47 @@
     "praisePlaceholder": "E.g. great drop, the doubles are huge",
     "edited": "edited",
     "converting": "Compressing to MP3 {{percent}}%"
+  },
+  "feed": {
+    "description": "News from everyone on TrackFlow: new mixes, studio videos, announcements.",
+    "placeholder": "What's new? A fresh track, a studio video, an announcement…",
+    "uploadFailed": "Files did not upload. Check your connection and try again.",
+    "publish": "Post",
+    "publishing": "Posting…",
+    "emptyTitle": "The feed is empty so far",
+    "emptyText": "Write the first post: share what you are working on, a video or a track.",
+    "like": "Like",
+    "comment": "Comment",
+    "comments_one": "{{count}} comment",
+    "comments_other": "{{count}} comments",
+    "commentPlaceholder": "Write a comment…",
+    "send": "Send",
+    "deleteTitle": "Delete this post?",
+    "deleteText": "The post, its files, likes and comments will be gone for good.",
+    "deleteCommentTitle": "Delete this comment?",
+    "openPhoto": "Open photo {{number}}",
+    "addVisual": "Photo or video",
+    "addAudio": "Music",
+    "removeFile": "Remove file",
+    "tooManyFiles": "You can attach up to {{count}} files.",
+    "reading": "Preparing “{{name}}”…",
+    "converting": "Compressing to MP3 {{percent}}%",
+    "uploading": "Uploading {{percent}}%",
+    "end": "That's all the posts",
+    "openVideo": "Open video {{number}}",
+    "prev": "Previous",
+    "next": "Next",
+    "play": "Play",
+    "pause": "Pause",
+    "seek": "Seek",
+    "playFailed": "Could not play the track. Reload the page.",
+    "mediaError": {
+      "type": "this format is not supported. Photos: JPEG, PNG, WebP; videos: MP4, MOV, WebM; music: WAV, MP3, FLAC, AIFF, M4A, OGG.",
+      "videoSize": "the video is too large even after compression (200 MB max). Trim it.",
+      "videoLength": "the video is longer than 10 minutes.",
+      "audioSize": "the track is too large (150 MB source, 60 MB after compression).",
+      "unreadable": "could not read the file. Try another format."
+    },
+    "compressingVideo": "Compressing video {{percent}}%"
   }
 }

@@ -110,7 +110,7 @@ export const audioType = (file: File) =>
   file.type.startsWith("audio/") ? file.type : TYPES[file.name.split(".").pop()?.toLowerCase() ?? ""] ?? "";
 
 /** Decoded audio, its duration and a compact waveform (max level per slice, 0..1), so playback never decodes. */
-async function analyse(file: File) {
+export async function analyse(file: File) {
   // 44.1 kHz: what MP3 encoders and every player handle; the decoder resamples anything else to it.
   const context = new AudioContext({ sampleRate: 44100 });
   try {
@@ -143,15 +143,15 @@ const MP3_KBPS_MONO = 160;
  * encoding them again only loses quality. Everything else (WAV, FLAC, AIFF, OGG, huge MP3s) becomes MP3.
  */
 /** Base64 MD5 of the exact bytes: signed into the upload URL, so storage takes only this file. */
-async function md5Base64(body: Blob) {
+export async function md5Base64(body: Blob) {
   const hex = SparkMD5.ArrayBuffer.hash(await body.arrayBuffer());
   return btoa(String.fromCharCode(...hex.match(/../g)!.map((h) => parseInt(h, 16))));
 }
 
-const keepAsIs = (contentType: string, sizeBytes: number, duration: number) =>
+export const keepAsIs = (contentType: string, sizeBytes: number, duration: number) =>
   /^audio\/(mpeg|mp3|mp4|x-m4a|aac)$/i.test(contentType) && (sizeBytes * 8) / duration / 1000 <= 330;
 
-function encodeMp3(channels: Float32Array[], sampleRate: number, onProgress: (part: number) => void) {
+export function encodeMp3(channels: Float32Array[], sampleRate: number, onProgress: (part: number) => void) {
   // Stereo is enough to judge a mix; extra channels (rare surround stems) are dropped.
   const used = channels.slice(0, 2);
   return new Promise<Blob>((resolve, reject) => {
@@ -171,7 +171,7 @@ function encodeMp3(channels: Float32Array[], sampleRate: number, onProgress: (pa
   });
 }
 
-const mp3Name = (name: string) => `${name.replace(/\.[^./\\]+$/, "")}.mp3`;
+export const mp3Name = (name: string) => `${name.replace(/\.[^./\\]+$/, "")}.mp3`;
 
 export type UploadStage = "reading" | "converting" | "uploading" | "saving";
 

@@ -55,5 +55,13 @@
   "Track.VersionNotFound": "Version not found; it may have been deleted.",
   "Track.CommentNotFound": "Note not found; it may have been deleted.",
   "Track.NotCommentAuthor": "Only the author can edit or delete this note.",
-  "Storage.NotConfigured": "File storage is not set up on the server. Contact the administrator."
+  "Storage.NotConfigured": "File storage is not set up on the server. Contact the administrator.",
+  "Feed.InvalidText": "Write some text (up to 2000 characters) or attach a file.",
+  "Feed.InvalidComment": "Write a comment (up to 1000 characters).",
+  "Feed.UploadMissing": "The files did not reach the storage or are not what they claimed to be. Post again.",
+  "Feed.PostNotFound": "Post not found; it may have been deleted.",
+  "Feed.CommentNotFound": "Comment not found; it may have been deleted.",
+  "Feed.NotAuthor": "Only the author or an admin can delete this.",
+  "Feed.TooManyDrafts": "Other posts are still uploading. Wait for them or try again in an hour.",
+  "Feed.InvalidMedia": "Up to 4 files: photos (JPEG, PNG, WebP, 5 MB), videos (MP4, MOV, WebM, 200 MB, 10 min) or music (60 MB)."
 }
