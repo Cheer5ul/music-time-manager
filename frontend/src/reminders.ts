@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { Capacitor } from "@capacitor/core";
-import { LocalNotifications, type LocalNotificationSchema } from "@capacitor/local-notifications";
+import { Capacitor, registerPlugin } from "@capacitor/core";
+import { LocalNotifications } from "@capacitor/local-notifications";
 import { Preferences } from "@capacitor/preferences";
 import i18n from "./i18n";
 import { useMyTasksQuery } from "./api/hooks";
-import { updateTaskStatus } from "./api/tasks";
 import type { Task } from "./types";
 import { plannedReminders } from "./reminder-plan";
 
@@ -20,7 +18,18 @@ const MINUTES_KEY = "reminder_minutes";
 const DEFAULT_MINUTES = 30;
 const SNOOZE_MINUTES = 5;
 const CHANNEL = "reminders";
-const ACTIONS = "task";
+
+interface NativeReminder {
+  id: number;
+  title: string;
+  body: string;
+  at: number;
+}
+/** Native side: frontend/android/app/src/main/java/app/trackflow/studio/Reminders.java. Its buttons work without opening the app. */
+const TaskReminders = registerPlugin<{
+  schedule(options: { items: NativeReminder[]; openIds: number[]; snoozeLabel: string; dismissLabel: string }): Promise<void>;
+  clear(): Promise<void>;
+}>("TaskReminders");
 const CHANGED = "reminder-minutes-changed";
 
 export async function getReminderMinutes() {
@@ -51,24 +60,20 @@ export function leadTimeLabel(minutes: number) {
   return i18n.t("reminders.minutes", { count: minutes });
 }
 
-/** Stable 31-bit id per task, so rescheduling replaces the old notification. */
+/** Stable 28-bit id per task (native code multiplies it by 4 for its alarm request codes). */
 function notificationId(taskId: string) {
   let hash = 0;
   for (const char of taskId) hash = (Math.imul(31, hash) + char.charCodeAt(0)) | 0;
-  return hash & 0x7fffffff;
+  return hash & 0x0fffffff;
 }
 
-function toNotification(task: Task, at: number, minutes: number): LocalNotificationSchema {
+function toNativeReminder(task: Task, at: number, minutes: number): NativeReminder {
   const time = new Date(task.dueDate).toLocaleTimeString(i18n.language, { hour: "2-digit", minute: "2-digit" });
-  const body = i18n.t("reminders.body", { lead: leadTimeLabel(minutes), time });
   return {
     id: notificationId(task.id),
     title: task.title ?? "",
-    body,
-    channelId: CHANNEL,
-    actionTypeId: ACTIONS,
-    schedule: { at: new Date(at), allowWhileIdle: true },
-    extra: { taskId: task.id, groupId: task.groupId, title: task.title ?? "", body },
+    body: i18n.t("reminders.body", { lead: leadTimeLabel(minutes), time }),
+    at,
   };
 }
 
@@ -79,41 +84,23 @@ async function ensureSetUp() {
   if (permission.display !== "granted") return false;
   // Importance 5: pops up over other apps with sound, lights up the lock screen.
   await LocalNotifications.createChannel({ id: CHANNEL, name: i18n.t("reminders.channel"), importance: 5, vibration: true });
-  await LocalNotifications.registerActionTypes({
-    types: [
-      {
-        id: ACTIONS,
-        actions: [
-          { id: "snooze", title: i18n.t("reminders.snooze", { count: SNOOZE_MINUTES }) },
-          { id: "done", title: i18n.t("reminders.done") },
-        ],
-      },
-    ],
-  });
   return true;
 }
 
-async function cancelPending() {
-  const pending = await LocalNotifications.getPending();
-  if (pending.notifications.length)
-    await LocalNotifications.cancel({ notifications: pending.notifications.map(({ id }) => ({ id })) });
-}
-
-/** On sign-out: task titles must not keep popping up, and "Done" must not act under the next account. */
+/** On sign-out: task titles must not keep popping up under the next account. */
 export async function clearReminders() {
-  if (!isNativeApp) return;
-  await cancelPending();
-  await LocalNotifications.removeAllDeliveredNotifications();
+  if (isNativeApp) await TaskReminders.clear();
 }
 
 async function reschedule(tasks: Task[], minutes: number) {
   if (!(await ensureSetUp())) return;
-  await cancelPending();
-  const planned = plannedReminders(tasks, minutes, Date.now());
-  if (planned.length)
-    await LocalNotifications.schedule({
-      notifications: planned.map(({ task, at }) => toNotification(task, at, minutes)),
-    });
+  await TaskReminders.schedule({
+    items: plannedReminders(tasks, minutes, Date.now()).map(({ task, at }) => toNativeReminder(task, at, minutes)),
+    // A snoozed reminder stays until its task is done, deleted or unassigned.
+    openIds: tasks.filter((task) => task.status !== "Done").map((task) => notificationId(task.id)),
+    snoozeLabel: i18n.t("reminders.snooze", { count: SNOOZE_MINUTES }),
+    dismissLabel: i18n.t("reminders.dismiss"),
+  });
 }
 
 /**
@@ -122,7 +109,6 @@ async function reschedule(tasks: Task[], minutes: number) {
  */
 export function useTaskReminders(enabled: boolean, signedOut: boolean) {
   const active = enabled && isNativeApp;
-  const queryClient = useQueryClient();
   const tasks = useMyTasksQuery(true, active);
   const minutes = useReminderMinutes();
 
@@ -134,23 +120,6 @@ export function useTaskReminders(enabled: boolean, signedOut: boolean) {
     if (!active || !tasks.data || minutes === null) return;
     void reschedule(tasks.data, minutes).catch(() => undefined);
   }, [active, tasks.data, minutes]);
-
-  useEffect(() => {
-    if (!active) return;
-    const listener = LocalNotifications.addListener("localNotificationActionPerformed", async ({ actionId, notification }) => {
-      const { taskId, groupId } = notification.extra ?? {};
-      if (actionId === "snooze")
-        await LocalNotifications.schedule({
-          notifications: [{ ...notification, schedule: { at: new Date(Date.now() + SNOOZE_MINUTES * 60_000), allowWhileIdle: true } }],
-        });
-      if (actionId === "done" && taskId && groupId) {
-        await updateTaskStatus(groupId, taskId, "Done");
-        void queryClient.invalidateQueries({ queryKey: ["me", "tasks"] });
-        void queryClient.invalidateQueries({ queryKey: ["groups", groupId] });
-      }
-    });
-    return () => void listener.then((handle) => handle.remove());
-  }, [active, queryClient]);
 }
 
 /** Android 14+ blocks exact alarms by default; without them a reminder may come a few minutes late. */

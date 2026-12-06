@@ -642,10 +642,10 @@
     "channel": "Task reminders",
     "snooze_one": "Snooze {{count}} min",
     "snooze_other": "Snooze {{count}} min",
-    "done": "Done",
     "exactTitle": "Exact time is off",
     "exactText": "Without this permission Android may deliver a reminder a few minutes late.",
     "exactAllow": "Allow exact time",
-    "blocked": "Notifications are blocked in phone settings, so reminders will not arrive."
+    "blocked": "Notifications are blocked in phone settings, so reminders will not arrive.",
+    "dismiss": "Dismiss"
   }
 }
