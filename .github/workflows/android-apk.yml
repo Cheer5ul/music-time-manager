@@ -1,0 +1,45 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths: ["frontend/**", ".github/workflows/android-apk.yml"]
+  pull_request:
+    paths: ["frontend/**", ".github/workflows/android-apk.yml"]
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - run: npm ci
+
+      # shortcut: debug-signed APK, swap for a release keystore from secrets before handing it to users.
+      - run: npm run build
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+
+      - run: npx cap sync android
+
+      - run: ./gradlew assembleDebug
+        working-directory: frontend/android
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trackflow-debug-apk
+          path: frontend/android/app/build/outputs/apk/debug/app-debug.apk

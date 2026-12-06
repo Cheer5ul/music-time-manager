@@ -6,6 +6,14 @@ import { App } from "./App";
 import { ConfirmProvider } from "./confirm";
 import "./i18n";
 import "./styles/globals.css";
+import { App as NativeApp } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
+
+// Android back button and back swipe: go back a screen, leave the app on the first one.
+if (Capacitor.isNativePlatform())
+  NativeApp.addListener("backButton", ({ canGoBack }) =>
+    canGoBack ? window.history.back() : NativeApp.exitApp(),
+  );
 
 const queryClient = new QueryClient({
   defaultOptions: {
