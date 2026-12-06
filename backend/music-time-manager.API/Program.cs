@@ -50,6 +50,7 @@ builder.Services.AddControllers()
 
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<UserAccessCache>();
+builder.Services.AddSingleton<RegistrationIpGuard>();
 builder.Services.AddScoped<IAuthorizationHandler, ApprovedUserHandler>();
 
 builder.Services.AddAuthorization(options =>

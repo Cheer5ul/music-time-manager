@@ -34,14 +34,28 @@ public class AuthController : ControllerBase
     [EnableRateLimiting("auth")]
     [DenyIfAuthenticated]
     public async Task<ActionResult> Register([FromBody] RegisterUserRequest registerUserRequest,
+        [FromServices] RegistrationIpGuard ipGuard,
         CancellationToken ct)
     {
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        if (ipGuard.BlockedFor(ip) is { } wait)
+        {
+            Response.Headers.RetryAfter = ((int)Math.Ceiling(wait.TotalSeconds)).ToString();
+            return Problem(
+                statusCode: StatusCodes.Status429TooManyRequests,
+                title: "Too many accounts",
+                detail: "Too many accounts were created from this network today. Try again tomorrow.",
+                type: "User.TooManyRegistrations");
+        }
+
         var result = await _userService.Create(
             registerUserRequest.Username
             , registerUserRequest.Password,
             ct);
 
         if(result.IsFailure) return _failureHandler.HandleFailure(result, HttpContext);
+
+        ipGuard.Record(ip);
 
         return Ok();
     }

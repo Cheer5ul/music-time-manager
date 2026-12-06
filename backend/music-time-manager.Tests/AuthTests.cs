@@ -35,6 +35,36 @@ public class AuthTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Too_many_registrations_from_one_ip_are_blocked_but_login_still_works()
+    {
+        await using var limited = factory.WithWebHostBuilder(b => b
+            .UseSetting("RateLimiting:Enabled", "true")
+            .UseSetting("RateLimiting:RegistrationsPerIpPerDay", "2"));
+        var client = limited.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+        });
+        client.DefaultRequestHeaders.Add("X-Requested-With", "XMLHttpRequest");
+        Task<HttpResponseMessage> Register(string username) =>
+            client.PostAsJsonAsync("/auth/register", new { username, password = ApiClientExtensions.DefaultPassword });
+
+        var first = ApiClientExtensions.UniqueUsername();
+        Assert.Equal(HttpStatusCode.OK, (await Register(first)).StatusCode);
+        // A failed attempt (taken name) does not use up the allowance.
+        Assert.Equal(HttpStatusCode.Conflict, (await Register(first)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Register(ApiClientExtensions.UniqueUsername())).StatusCode);
+
+        var blocked = await Register(ApiClientExtensions.UniqueUsername());
+        Assert.Equal(HttpStatusCode.TooManyRequests, blocked.StatusCode);
+        Assert.True(blocked.Headers.RetryAfter?.Delta > TimeSpan.FromHours(23));
+        Assert.Contains("User.TooManyRegistrations", await blocked.Content.ReadAsStringAsync());
+
+        var login = await client.PostAsJsonAsync("/auth/login",
+            new { username = first, password = ApiClientExtensions.DefaultPassword });
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+    }
+
+    [Fact]
     public async Task Login_with_wrong_password_fails_and_sets_no_session()
     {
         var username = ApiClientExtensions.UniqueUsername();
