@@ -11,6 +11,7 @@ public static class FeedErrors
         public const string PostNotFound = "Feed.PostNotFound";
         public const string CommentNotFound = "Feed.CommentNotFound";
         public const string NotAuthor = "Feed.NotAuthor";
+        public const string TooManyDrafts = "Feed.TooManyDrafts";
     }
 
     public static Error InvalidText(int max) =>
@@ -36,4 +37,8 @@ public static class FeedErrors
 
     public static Error NotAuthor() =>
         new(Codes.NotAuthor, "Only the author or a site admin can delete this.", ErrorType.Forbidden);
+
+    public static Error TooManyDrafts() =>
+        new(Codes.TooManyDrafts, "Other posts are still uploading. Wait for them to finish or try again in an hour.",
+            ErrorType.Conflict);
 }

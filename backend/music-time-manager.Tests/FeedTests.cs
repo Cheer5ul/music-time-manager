@@ -203,6 +203,18 @@ public class FeedTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Unfinished_uploads_are_capped_per_author()
+    {
+        var client = await factory.CreateApprovedClient();
+        for (var i = 0; i < 3; i++) await Create(client, null, PhotoOf(Webp($"{i}")));
+
+        var refused = await client.PostAsJsonAsync("/feed/posts", new { media = new[] { PhotoOf(Webp("x")) } });
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        // Text posts need no upload and still go through.
+        await Create(client, "still here");
+    }
+
+    [Fact]
     public async Task Feed_pages_go_back_in_time_without_gaps_or_repeats()
     {
         var client = await factory.CreateApprovedClient();

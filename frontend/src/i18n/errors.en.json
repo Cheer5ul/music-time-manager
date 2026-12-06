@@ -62,5 +62,6 @@
   "Feed.PostNotFound": "Post not found; it may have been deleted.",
   "Feed.CommentNotFound": "Comment not found; it may have been deleted.",
   "Feed.NotAuthor": "Only the author or an admin can delete this.",
+  "Feed.TooManyDrafts": "Other posts are still uploading. Wait for them or try again in an hour.",
   "Feed.InvalidMedia": "Up to 4 files: photos (JPEG, PNG, WebP, 5 MB), videos (MP4, MOV, WebM, 200 MB, 10 min) or music (60 MB)."
 }

@@ -8,7 +8,7 @@ A workspace for a small music team: plan a release step by step, upload mixes, a
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![Tailwind](https://img.shields.io/badge/Tailwind-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
 ![Backblaze B2](https://img.shields.io/badge/Backblaze-B2-E21E29?style=for-the-badge&logo=backblaze&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-81%20integration-2EA44F?style=for-the-badge)
+![Tests](https://img.shields.io/badge/tests-85%20integration-2EA44F?style=for-the-badge)
 
 **[🔗 Live demo](https://music-time-manager-1.onrender.com/)**
 
@@ -87,7 +87,7 @@ A shared feed for everyone on TrackFlow: text posts with up to four photos or vi
 - Audio is private: short-lived signed URLs only. An upload URL is signed for one exact file (path, type, size and MD5), and the server checks the stored file (size, type, audio signature) before a version counts.
 
 ### 🧪 Tests
-81 integration tests run the real API against throwaway PostgreSQL and MinIO containers (Testcontainers), including project isolation, permissions and storage cleanup.
+85 integration tests run the real API against throwaway PostgreSQL and MinIO containers (Testcontainers), including project isolation, permissions and storage cleanup.
 
 ## 🧰 Tech Stack
 

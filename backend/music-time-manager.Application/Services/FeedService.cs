@@ -71,6 +71,9 @@ public class FeedService(IFeedRepository feed, IAudioStorage storage) : IFeedSer
             return ResultT<CreatedPost>.Failures([TrackErrors.StorageNotConfigured()]);
 
         await DropStaleDrafts(authorId, ct);
+        // Each draft holds signed upload URLs; a cap stops one account from reserving storage in bulk.
+        if (media.Count > 0 && await feed.CountDrafts(authorId, ct) >= FeedRules.MAX_DRAFTS)
+            return ResultT<CreatedPost>.Failures([FeedErrors.TooManyDrafts()]);
 
         var postId = Guid.NewGuid();
         var files = media.Select(m =>

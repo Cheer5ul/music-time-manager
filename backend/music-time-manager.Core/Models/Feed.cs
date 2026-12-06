@@ -50,6 +50,7 @@ public static class FeedRules
     public const int MAX_PEAKS = 300;
     public const int MAX_SIDE = 8192;
     public const int MAX_FILE_NAME = 200;
+    public const int MAX_DRAFTS = 3;
 
     private record KindRule(long MaxBytes, double MaxSeconds, Dictionary<string, string> Extensions);
 

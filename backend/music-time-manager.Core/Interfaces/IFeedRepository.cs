@@ -17,6 +17,7 @@ public interface IFeedRepository
     Task DeletePost(Guid postId, CancellationToken ct);
     /// <summary>Unpublished posts of the author created before the given time: abandoned uploads.</summary>
     Task<List<Guid>> GetStaleDrafts(Guid authorId, DateTime createdBefore, CancellationToken ct);
+    Task<int> CountDrafts(Guid authorId, CancellationToken ct);
 
     Task SetLike(Guid postId, Guid userId, bool liked, CancellationToken ct);
 

@@ -79,6 +79,9 @@ public class FeedRepository(MusicTimeManagerDbContext db) : IFeedRepository
         db.FeedPosts.Where(p => p.AuthorId == authorId && p.PublishedAt == null && p.CreatedAt < createdBefore)
             .Select(p => p.Id).ToListAsync(ct);
 
+    public Task<int> CountDrafts(Guid authorId, CancellationToken ct) =>
+        db.FeedPosts.CountAsync(p => p.AuthorId == authorId && p.PublishedAt == null, ct);
+
     public async Task SetLike(Guid postId, Guid userId, bool liked, CancellationToken ct)
     {
         if (!liked)
