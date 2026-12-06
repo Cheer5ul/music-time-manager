@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using System.Diagnostics;
+using System.Net;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
@@ -207,6 +208,16 @@ forwardedOptions.KnownNetworks.Clear();
 forwardedOptions.KnownProxies.Clear();
 
 app.UseForwardedHeaders(forwardedOptions);
+
+// Render sits behind Cloudflare: the last X-Forwarded-For hop is a Cloudflare edge that many users share,
+// so rate limits keyed by it would lump strangers together. Cloudflare overwrites CF-Connecting-IP with the
+// real client address. No header (local runs) keeps the address found above.
+app.Use((context, next) =>
+{
+    if (IPAddress.TryParse(context.Request.Headers["CF-Connecting-IP"], out var clientIp))
+        context.Connection.RemoteIpAddress = clientIp;
+    return next();
+});
 
 var logger = app.Services.GetRequiredService<ILogger<Program>>();
 

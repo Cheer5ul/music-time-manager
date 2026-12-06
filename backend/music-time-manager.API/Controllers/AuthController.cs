@@ -37,7 +37,7 @@ public class AuthController : ControllerBase
         [FromServices] RegistrationIpGuard ipGuard,
         CancellationToken ct)
     {
-        // Real client IP: UseForwardedHeaders takes the last X-Forwarded-For hop, the one the hosting proxy appends.
+        // Real client IP: Program takes it from Cloudflare's CF-Connecting-IP.
         var ip = HttpContext.Connection.RemoteIpAddress;
         if (ipGuard.BlockedFor(ip) is { } wait)
         {

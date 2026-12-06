@@ -59,6 +59,14 @@ public class AuthTests(ApiFactory factory)
         Assert.True(blocked.Headers.RetryAfter?.Delta > TimeSpan.FromHours(23));
         Assert.Contains("User.TooManyRegistrations", await blocked.Content.ReadAsStringAsync());
 
+        // Behind Cloudflare each visitor is counted by their own address, not by the shared edge.
+        var other = new HttpRequestMessage(HttpMethod.Post, "/auth/register")
+        {
+            Content = JsonContent.Create(new { username = ApiClientExtensions.UniqueUsername(), password = ApiClientExtensions.DefaultPassword }),
+        };
+        other.Headers.Add("CF-Connecting-IP", "203.0.113.50");
+        Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(other)).StatusCode);
+
         var login = await client.PostAsJsonAsync("/auth/login",
             new { username = first, password = ApiClientExtensions.DefaultPassword });
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
