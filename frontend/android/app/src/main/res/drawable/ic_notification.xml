@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status-bar icon: the same mark, white on transparent (Android tints it). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group android:translateX="1">
+        <group android:rotation="-20" android:pivotX="5.4" android:pivotY="17.2">
+            <path android:fillColor="#FFFFFF" android:pathData="M3.1,17.2a2.3,1.7 0 1,0 4.6,0a2.3,1.7 0 1,0 -4.6,0z"/>
+        </group>
+        <path android:fillColor="#FFFFFF" android:pathData="M6.6,5.4a0.9,0.9 0 0,1 1.8,0v11a0.9,0.9 0 0,1 -1.8,0z"/>
+        <path android:fillColor="#FFFFFF" android:fillAlpha="0.75" android:pathData="M10.1,7.9a0.9,0.9 0 0,1 1.8,0v8.2a0.9,0.9 0 0,1 -1.8,0z"/>
+        <path android:fillColor="#FFFFFF" android:fillAlpha="0.5" android:pathData="M13.6,9.4a0.9,0.9 0 0,1 1.8,0v5.2a0.9,0.9 0 0,1 -1.8,0z"/>
+        <path android:fillColor="#FFFFFF" android:fillAlpha="0.3" android:pathData="M17.1,10.9a0.9,0.9 0 0,1 1.8,0v2.2a0.9,0.9 0 0,1 -1.8,0z"/>
+    </group>
+</vector>

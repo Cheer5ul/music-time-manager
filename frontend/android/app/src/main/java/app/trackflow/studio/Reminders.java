@@ -89,7 +89,7 @@ final class Reminders {
 
         Intent open = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(item.optString("title"))
             .setContentText(item.optString("body"))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
