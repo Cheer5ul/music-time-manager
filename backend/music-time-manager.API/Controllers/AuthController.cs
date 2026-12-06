@@ -37,7 +37,8 @@ public class AuthController : ControllerBase
         [FromServices] RegistrationIpGuard ipGuard,
         CancellationToken ct)
     {
-        var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        // Real client IP: UseForwardedHeaders takes the last X-Forwarded-For hop, the one the hosting proxy appends.
+        var ip = HttpContext.Connection.RemoteIpAddress;
         if (ipGuard.BlockedFor(ip) is { } wait)
         {
             Response.Headers.RetryAfter = ((int)Math.Ceiling(wait.TotalSeconds)).ToString();

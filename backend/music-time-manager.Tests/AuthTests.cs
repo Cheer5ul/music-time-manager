@@ -64,6 +64,14 @@ public class AuthTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
     }
 
+    [Theory]
+    [InlineData("2001:db8:1:2:aaaa::1", "2001:db8:1:2:ffff::9")]
+    [InlineData("::ffff:203.0.113.7", "203.0.113.7")]
+    public void Registration_limit_keys_ipv6_by_its_64_and_mapped_ipv4_as_ipv4(string a, string b) =>
+        Assert.Equal(
+            music_time_manager.API.Authorization.RegistrationIpGuard.Key(System.Net.IPAddress.Parse(a)),
+            music_time_manager.API.Authorization.RegistrationIpGuard.Key(System.Net.IPAddress.Parse(b)));
+
     [Fact]
     public async Task Login_with_wrong_password_fails_and_sets_no_session()
     {
