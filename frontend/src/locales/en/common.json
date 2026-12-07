@@ -86,7 +86,14 @@
   "app": {
     "download": "Download for Android",
     "notDownloading": "Not downloading?",
-    "downloadHint": "Open this page in Chrome. If the download stops at 100%, open Chrome → Downloads and tap \"Download anyway\"."
+    "downloadHint": "Open this page in Chrome. If the download stops at 100%, open Chrome → Downloads and tap \"Download anyway\".",
+    "updateAvailable": "A new version of the app is out",
+    "update": "Update",
+    "updating": "Downloading the update… {{percent}}%",
+    "updatingNoSize": "Downloading the update…",
+    "updateFailed": "Couldn't download the update",
+    "retry": "Retry",
+    "later": "Later"
   },
   "auth": {
     "loginTitle": "Sign in",

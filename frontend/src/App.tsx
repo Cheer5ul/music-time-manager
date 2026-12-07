@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Loader2, WifiOff } from "lucide-react";
 import { Navigate, Outlet, Route, Routes, useParams } from "react-router-dom";
+import { UpdateBanner } from "./app-update";
 import { BootLoader } from "./boot-loader";
 import { ThemeInitializer, ThemeToaster } from "./components";
 import { AppShell } from "./shell";
@@ -90,6 +91,7 @@ export function App() {
     <>
       <ThemeInitializer />
       <ThemeToaster />
+      <UpdateBanner />
       <Routes>
         <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
         <Route path="/register" element={<PublicRoute><RegisterPage /></PublicRoute>} />
