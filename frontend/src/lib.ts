@@ -1,4 +1,5 @@
 import { Capacitor } from "@capacitor/core";
+import { apiBaseUrl } from "./api/client";
 import i18n from "i18next";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
@@ -50,8 +51,9 @@ export const initials = (name: string) => {
 export const isSameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
-/** Latest signed APK, published by .github/workflows/android-apk.yml on every push to main. */
-export const androidApkUrl = "https://github.com/Cheer5ul/music-time-manager/releases/latest/download/trackflow.apk";
+/** Latest signed APK (GitHub Release from .github/workflows/android-apk.yml), served by our API: a github.com link
+ * is taken over by the GitHub app on phones that have it, and the download then hangs at 100%. */
+export const androidApkUrl = `${apiBaseUrl}/app/android.apk`;
 /** The download offer makes no sense inside the app itself or on an iPhone. */
 export const offerAndroidApp =
   typeof window !== "undefined" && !Capacitor.isNativePlatform() && !/iPhone|iPad|iPod/.test(navigator.userAgent);
