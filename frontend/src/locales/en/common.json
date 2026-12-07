@@ -11,7 +11,8 @@
     "calendar": "Calendar",
     "projects": "Projects",
     "menu": "Menu",
-    "feed": "Feed"
+    "feed": "Feed",
+    "notifications": "Notifications"
   },
   "theme": {
     "toLight": "Use light theme",
@@ -214,7 +215,10 @@
     "createdIn": "Task created in \"{{project}}\"",
     "confirmDoneTitle": "Mark the task as done?",
     "confirmDoneButton": "Yes, done",
-    "markDone": "Mark as done"
+    "markDone": "Mark as done",
+    "more": "More",
+    "status": "Status",
+    "reminder": "Remind"
   },
   "errors": {
     "load": "Loading failed. Please refresh the page.",
@@ -666,5 +670,64 @@
   "cache": {
     "loading": "Loading fresh tasks…",
     "offline": "Can't reach the server, showing saved data"
+  },
+  "handoff": {
+    "cantDo": "I can't do this",
+    "drop": "Give it up",
+    "dropHint": "You leave the task; project members are notified and can take it",
+    "dropConfirmTitle": "Give up “{{task}}”?",
+    "dropConfirmText": "You will be taken off the task. The other project members are notified and can take it.",
+    "droppedToast": "You gave up the task. Project members were notified",
+    "offer": "Hand to a member",
+    "offerHint": "The task stays yours until they accept",
+    "noCandidates": "No one to hand it to: every member is already on it",
+    "pickMember": "Hand it to whom?",
+    "back": "Back",
+    "offerConfirmTitle": "Hand “{{task}}” to {{name}}?",
+    "offerConfirmText": "The task stays yours until {{name}} accepts it.",
+    "offerSentToast": "Sent to {{name}}. Waiting for an answer",
+    "waiting": "Handed to {{name}}, waiting for an answer. Still yours until then",
+    "cancelOffer": "Cancel handoff",
+    "accept": "Accept",
+    "decline": "Decline",
+    "take": "Take it",
+    "acceptedToast": "Accepted, the task is yours now",
+    "declinedToast": "You declined the task",
+    "takenToast": "The task is yours",
+    "history_one": "Handoff history ({{count}})",
+    "history_other": "Handoff history ({{count}})",
+    "title": "Notifications",
+    "description": "Tasks handed to you and tasks someone gave up in your projects",
+    "emptyTitle": "Nothing yet",
+    "emptyText": "Tasks handed to you and tasks someone gave up in your projects show up here.",
+    "open": "Open",
+    "n": {
+      "offerToMe": "{{from}} handed you the task “{{task}}”",
+      "offerToMeAccepted": "You accepted “{{task}}” from {{from}}",
+      "offerToMeDeclined": "You declined “{{task}}” from {{from}}",
+      "offerToMeCancelled": "{{from}} took back the handoff of “{{task}}”",
+      "myOfferAccepted": "{{to}} accepted “{{task}}”",
+      "myOfferDeclined": "{{to}} declined “{{task}}”. It stays yours",
+      "drop": "{{from}} can't do “{{task}}”. You can take this task now",
+      "dropTakenByMe": "You took “{{task}}” over from {{from}}",
+      "dropTaken": "{{to}} took “{{task}}” over from {{from}}",
+      "myDropTaken": "{{to}} took “{{task}}”, which you gave up"
+    },
+    "h": {
+      "drop": "{{from}} gave up the task, no one has taken it yet",
+      "dropTaken": "{{from}} gave it up, {{to}} took it",
+      "offerOpen": "{{from}} is handing it to {{to}}, waiting for an answer",
+      "offerAccepted": "{{from}} handed it to {{to}}, accepted",
+      "offerDeclined": "{{from}} offered it to {{to}}, declined",
+      "offerCancelled": "{{from}} offered it to {{to}}, cancelled"
+    },
+    "dropMenu": "Drop this task",
+    "historyTitle": "Handoff history",
+    "offerBanner": "{{from}} is handing this task to you",
+    "dropBanner": "{{from}} dropped this task. You can take it",
+    "waitingShort": "Handed to {{name}}, waiting for an answer. It stays yours until then",
+    "waitingOther": "{{from}} is handing this task to {{to}}, waiting for an answer",
+    "badgeTo": "Handing to {{name}}",
+    "badgeFree": "No assignee"
   }
 }

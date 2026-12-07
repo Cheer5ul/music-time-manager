@@ -73,4 +73,21 @@ public class TelegramNotificationSender : ITelegramNotificationSender
             _logger.LogWarning(ex, "Failed to notify site admins");
         }
     }
+
+    public async Task NotifyUsersAsync(IEnumerable<Guid> userIds, string text, CancellationToken ct = default)
+    {
+        foreach (var userId in userIds)
+        {
+            try
+            {
+                var chatId = await _telegramRepository.GetChatIdByUserId(userId, ct);
+                if (chatId is not null) await _botClient.SendMessage(chatId, text, cancellationToken: ct);
+            }
+            catch (Exception ex)
+            {
+                // A Telegram outage or a blocked bot must not break the action that triggered the notification.
+                _logger.LogWarning(ex, "Failed to notify user {UserId}", userId);
+            }
+        }
+    }
 }
