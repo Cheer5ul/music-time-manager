@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import {
   AlertCircle,
+  AudioLines,
   Check,
   CheckCircle2,
   CircleDashed,
@@ -124,6 +125,9 @@ export function ProjectLayout() {
         </NavLink>
         <NavLink to={`/p/${project.id}/releases`} className={tab}>
           <Disc3 size={15} /> {t("project.releases")}
+        </NavLink>
+        <NavLink to={`/p/${project.id}/beats`} className={tab}>
+          <AudioLines size={15} /> {t("project.beats")}
         </NavLink>
         <NavLink to={`/p/${project.id}/members`} className={tab}>
           <Users size={15} /> {t("project.members")}

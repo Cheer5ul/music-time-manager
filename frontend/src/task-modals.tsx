@@ -89,9 +89,10 @@ const defaultDue = () => {
   return d;
 };
 
-function CreateTaskForm({ personal, initialDue, assignMe, projectName, onDone }: {
+function CreateTaskForm({ personal, initialDue, initialTitle = "", assignMe, projectName, onDone }: {
   personal: boolean;
   initialDue: Date;
+  initialTitle?: string;
   assignMe: boolean;
   projectName?: string;
   onDone: () => void;
@@ -99,7 +100,7 @@ function CreateTaskForm({ personal, initialDue, assignMe, projectName, onDone }:
   const { t } = useTranslation();
   const me = useMeQuery();
   const create = useCreateTaskMutation();
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(initialTitle);
   const [description, setDescription] = useState("");
   const [dueDate, setDueDate] = useState<Date>(initialDue);
   const [duration, setDuration] = useState<number | null>(null);
@@ -224,11 +225,14 @@ export function CreateTaskModal() {
   const personal = usePersonalQuery();
   const [target, setTarget] = useState<string | null>(null);
   const [due, setDue] = useState<Date>(defaultDue);
+  // From "take a beat": the task is named after it and lands on the taker.
+  const [prefill, setPrefill] = useState<{ title?: string; assignMe?: boolean }>({});
 
   useEffect(() => {
     const handler = (event: Event) => {
-      const detail = (event as CustomEvent<{ due?: Date } | undefined>).detail;
+      const detail = (event as CustomEvent<{ due?: Date; title?: string; assignMe?: boolean } | undefined>).detail;
       setDue(detail?.due ?? defaultDue());
+      setPrefill({ title: detail?.title, assignMe: detail?.assignMe });
       // On a project page: that project. Elsewhere: the personal list.
       setTarget(routeProject ?? personal.data?.groupId ?? null);
       setOpen(true);
@@ -274,7 +278,8 @@ export function CreateTaskModal() {
                       key={target}
                       personal={isPersonal}
                       initialDue={due}
-                      assignMe={!routeProject}
+                      initialTitle={prefill.title}
+                      assignMe={prefill.assignMe ?? !routeProject}
                       projectName={project?.name}
                       onDone={close}
                     />

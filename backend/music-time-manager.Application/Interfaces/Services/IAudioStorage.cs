@@ -22,6 +22,8 @@ public interface IAudioStorage
     /// <summary>Null when there is no such object.</summary>
     Task<StoredObject?> Find(string key, CancellationToken ct);
     Task DeletePrefix(string prefix, CancellationToken ct);
+    /// <summary>A server-side copy (type kept): the bytes never pass through the API.</summary>
+    Task Copy(string fromKey, string toKey, CancellationToken ct);
 }
 
 public static class AudioStorageExtensions
@@ -54,6 +56,9 @@ public static class StorageKeys
         $"{Release(groupId, releaseId)}tracks/{trackId}/";
     public static string Version(Guid groupId, Guid releaseId, Guid trackId, Guid versionId, string fileName) =>
         $"{Track(groupId, releaseId, trackId)}{versionId}{Path.GetExtension(fileName).ToLowerInvariant()}";
+    public static string Beats(Guid groupId) => $"{Group(groupId)}beats/";
+    public static string Beat(Guid groupId, Guid beatId, string fileName) =>
+        $"{Beats(groupId)}{beatId}{Path.GetExtension(fileName).ToLowerInvariant()}";
     /// <summary>Feed attachments sit outside projects: the feed is site-wide.</summary>
     public static string Post(Guid postId) => $"feed/{postId}/";
     public static string Media(Guid postId, Guid mediaId, string extension) => $"{Post(postId)}{mediaId}{extension}";

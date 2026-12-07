@@ -60,6 +60,17 @@ A shared feed for everyone on TrackFlow: text posts with up to four photos or vi
   <img src="docs/screenshots/v2/feed.png" width="900" alt="Feed: a post with a track and a post with a video">
 </p>
 
+### 🥁 Free beats
+Every project has a shelf of beats the team can write on.
+- Upload by drag-and-drop with optional BPM and key; listen right in the list.
+- Search by title or author, filter by BPM range, key and free / taken.
+- "Take" a beat so nobody else writes on it, and turn it into a task in one click.
+- Share a beat to the feed: the post gets its own copy, the beat stays in the project.
+
+<p align="center">
+  <img src="docs/screenshots/v2/beats-list.jpg" width="900" alt="Beats tab: list with filters and an open player">
+</p>
+
 ### 📱 On a phone
 
 <p align="center">
@@ -106,7 +117,7 @@ The same React app in a native shell (Capacitor), with what a browser can't do:
 - Audio is private: short-lived signed URLs only. An upload URL is signed for one exact file (path, type, size and MD5), and the server checks the stored file (size, type, audio signature) before a version counts.
 
 ### 🧪 Tests
-94 integration tests run the real API against throwaway PostgreSQL and MinIO containers (Testcontainers), including project isolation, permissions and storage cleanup.
+106 integration tests run the real API against throwaway PostgreSQL and MinIO containers (Testcontainers), including project isolation, permissions and storage cleanup.
 
 ## 🧰 Tech Stack
 
@@ -200,5 +211,5 @@ The first version of this README, from before the music rework: [`docs/readme-hi
 - [x] News feed: posts with photos, video and music, likes, comments
 - [x] Android app with local reminders and offline viewing
 - [ ] App updates banner, signed release APK, push events (FCM), iPhone
-- [ ] Free beats board
+- [x] Free beats in projects: take, search, share to the feed
 - [ ] Engineer tools: plugin chains, references

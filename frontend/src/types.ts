@@ -169,6 +169,23 @@ export interface Playback {
   peaks: number[];
 }
 
+export interface Beat {
+  id: string;
+  title: string;
+  bpm?: number | null;
+  /** One spelling per key: C, C#, … B, minor with "m" (Am, F#m). */
+  key?: string | null;
+  fileName: string;
+  sizeBytes: number;
+  durationSeconds: number;
+  uploadedBy: string;
+  uploadedByName: string;
+  uploadedAt: string;
+  takenBy?: string | null;
+  takenByName?: string | null;
+  takenAt?: string | null;
+}
+
 export interface UserStats {
   completedTasks: number;
   missedTasks: number;

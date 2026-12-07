@@ -30,6 +30,7 @@ public class MusicTimeManagerDbContext : DbContext
     public DbSet<FeedLikeEntity> FeedLikes { get; set; }
     public DbSet<FeedCommentEntity> FeedComments { get; set; }
     public DbSet<RefreshTokenEntity> RefreshTokens { get; set; }
+    public DbSet<BeatEntity> Beats { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -117,6 +118,18 @@ public class MusicTimeManagerDbContext : DbContext
             b.Property(c => c.Text).HasMaxLength(music_time_manager.Core.Models.FeedRules.MAX_COMMENT_LENGTH).IsRequired();
             b.HasOne(c => c.Post).WithMany(p => p.Comments).HasForeignKey(c => c.PostId).OnDelete(DeleteBehavior.Cascade);
             b.HasIndex(c => new { c.PostId, c.CreatedAt });
+        });
+
+        modelBuilder.Entity<BeatEntity>(b =>
+        {
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Title).HasMaxLength(music_time_manager.Core.Models.TrackRules.MAX_TITLE_LENGTH).IsRequired();
+            b.Property(x => x.Key).HasMaxLength(3);
+            b.Property(x => x.ObjectKey).HasMaxLength(200).IsRequired();
+            b.Property(x => x.FileName).HasMaxLength(music_time_manager.Core.Models.FeedRules.MAX_FILE_NAME).IsRequired();
+            b.Property(x => x.ContentType).HasMaxLength(30).IsRequired();
+            b.HasOne(x => x.Group).WithMany().HasForeignKey(x => x.GroupId).OnDelete(DeleteBehavior.Cascade);
+            b.HasIndex(x => new { x.GroupId, x.CompletedAt });
         });
 
         base.OnModelCreating(modelBuilder);

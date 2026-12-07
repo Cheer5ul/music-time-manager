@@ -13,6 +13,7 @@ import { CalendarPage, MyTasksPage } from "./home-pages";
 import { MyReleasesPage, ReleasePage, ReleasesPage } from "./release-pages";
 import { AccountPage } from "./account-page";
 import { FeedPage } from "./feed-page";
+import { BeatsPage } from "./beats-page";
 import { useLiveEvents } from "./live-events";
 import { useTaskReminders } from "./reminders";
 import { isUnauthorized, useGroupsQuery, useMeQuery } from "./api/hooks";
@@ -109,6 +110,7 @@ export function App() {
               <Route index element={<ProjectTasksPage />} />
               <Route path="releases" element={<ReleasesPage />} />
               <Route path="releases/:releaseId" element={<ReleasePage />} />
+              <Route path="beats" element={<BeatsPage />} />
               <Route path="members" element={<ProjectMembersPage />} />
               <Route path="settings" element={<ProjectSettingsPage />} />
             </Route>
