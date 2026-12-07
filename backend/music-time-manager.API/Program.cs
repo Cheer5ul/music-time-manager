@@ -89,6 +89,7 @@ builder.Services.AddScoped<IReleaseService, ReleaseService>();
 builder.Services.AddScoped<ITrackService, TrackService>();
 builder.Services.AddScoped<IFeedService, FeedService>();
 builder.Services.AddScoped<IBeatService, BeatService>();
+builder.Services.AddScoped<ITaskHandoffService, TaskHandoffService>();
 builder.Services.AddAudioStorage(builder.Configuration);
 
 // Handlers

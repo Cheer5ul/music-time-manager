@@ -53,4 +53,6 @@
     <!-- Granted at install: without exact alarms Android 14 may deliver a far-off reminder up to an hour late. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- In-app update (AppUpdatePlugin): hand the downloaded APK to the system installer. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 </manifest>

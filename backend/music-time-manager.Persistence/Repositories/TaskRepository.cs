@@ -56,6 +56,7 @@ public class TaskRepository : ITaskRepository
             .AsSplitQuery()
             .ToListAsync(ct);
 
+        var offers = await OpenOffers(taskEntities.Select(t => t.Id).ToList(), ct);
         var tasks = taskEntities
             .Select(te => new TaskWithAssignees(
                 Core.Models.Task.Reconstitute(
@@ -72,10 +73,23 @@ public class TaskRepository : ITaskRepository
                     te.RecreatedFromTitle,
                     te.ReminderMinutes),
                 te.TaskAssignees.Select(ta => TaskAssignee.Reconstitute(ta.TaskId, ta.UserId, ta.User.UserName)).ToList(),
-                te.ReleaseId, te.Release?.Title))
+                te.ReleaseId, te.Release?.Title, offers.GetValueOrDefault(te.Id)))
             .ToList();
 
         return tasks;
+    }
+
+    /// <summary>Who each task is being handed to (oldest open offer), for the "handing over" badge in lists.</summary>
+    private async Task<Dictionary<Guid, TaskAssignee>> OpenOffers(List<Guid> taskIds, CancellationToken ct)
+    {
+        var rows = await (
+            from h in _dbContext.TaskHandoffs
+            where taskIds.Contains(h.TaskId) && h.State == HandoffState.Open && h.Kind == HandoffKind.Offer
+            join u in _dbContext.Users on h.ToUserId equals u.Id
+            orderby h.CreatedAt
+            select new { h.TaskId, u.Id, u.UserName }).ToListAsync(ct);
+        return rows.GroupBy(r => r.TaskId)
+            .ToDictionary(g => g.Key, g => TaskAssignee.Reconstitute(g.Key, g.First().Id, g.First().UserName));
     }
 
     public async Task<List<ProjectTask>> GetTasksForUser(Guid userId, bool assignedOnly, CancellationToken ct = default)
@@ -94,13 +108,14 @@ public class TaskRepository : ITaskRepository
             .OrderBy(t => t.DueDate)
             .ToListAsync(ct);
 
+        var offers = await OpenOffers(entities.Select(t => t.Id).ToList(), ct);
         return entities.Select(te => new ProjectTask(
             new TaskWithAssignees(
                 Core.Models.Task.Reconstitute(te.Id, te.Title, te.DueDate, te.CreatedAt, te.Status, te.CreatedBy,
                     te.SubtaskEntities.Select(s => Subtask.Reconstitute(s.Id, s.Title, s.Status, s.TaskId)).ToList(),
                     te.Description, te.RecreatedFromTaskId, te.DurationMinutes, te.RecreatedFromTitle, te.ReminderMinutes),
                 te.TaskAssignees.Select(ta => TaskAssignee.Reconstitute(ta.TaskId, ta.UserId, ta.User.UserName)).ToList(),
-                te.ReleaseId, te.Release?.Title),
+                te.ReleaseId, te.Release?.Title, offers.GetValueOrDefault(te.Id)),
             te.GroupId!.Value,
             te.Group!.Name)).ToList();
     }

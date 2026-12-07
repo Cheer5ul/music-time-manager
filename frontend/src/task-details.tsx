@@ -1,8 +1,8 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
-import { Bell, Check, Clock3, Lock, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { ArrowRight, ArrowRightLeft, Bell, Check, CircleDot, Clock3, History, Lock, MoreHorizontal, Pencil, Plus, RotateCcw, Trash2, Users, UserX, X } from "lucide-react";
 import { Avatar, AvatarGroup, Button, Card, Input } from "./components";
 import { getApiErrorMessage } from "./api/client";
 import {
@@ -13,6 +13,7 @@ import {
   useDeleteTaskMutation,
   useGroupId,
   useGroupsQuery,
+  useMeQuery,
   useMembersQuery,
   usePersonalQuery,
   useSubtaskStatusMutation,
@@ -27,14 +28,13 @@ import { cn, colorFor, dueLabel } from "./lib";
 import { DueDatePicker, fieldLabel, timeRange } from "./date-picker";
 import { ReminderPicker, reminderLabel, useDefaultReminders } from "./reminder-picker";
 import type { UpdateTaskRequest } from "./api/tasks";
-import { StatusPill } from "./task-list";
+import { HandoffBadge, StatusPill } from "./task-list";
+import { HandoffStatus, HistoryPanel, OfferPanel, type TaskHandoff, useTaskHandoff } from "./handoffs";
 import type { Subtask, Task, TaskStatus, User } from "./types";
 /** Section labels and secondary actions stay quiet so the one main button stands out. */
 const labelClass = "text-sm text-stone-500 dark:text-neutral-400";
 const quietButton =
   "inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 -mx-1.5 text-sm text-stone-500 transition hover:bg-stone-100 hover:text-stone-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100";
-const chipClass =
-  "inline-flex items-center gap-1.5 rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-700 dark:bg-neutral-800 dark:text-neutral-200";
 /** Detail responses carry names only; photos come from the project's member list. */
 function useMemberLookup() {
   const members = useMembersQuery();
@@ -92,7 +92,7 @@ function UserPicker({
     </div>
   );
 }
-function TaskAssignees({ task }: { task: Task }) {
+function TaskAssignees({ task, pendingTo }: { task: Task; pendingTo?: User | null }) {
   const { t } = useTranslation();
   const lookup = useMemberLookup();
   const assign = useAssignTaskUsersMutation();
@@ -106,13 +106,20 @@ function TaskAssignees({ task }: { task: Task }) {
   );
   if (!open)
     return (
-      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {task.assignees?.map((user: User) => (
           <div key={user.id} className="flex items-center gap-2 text-sm">
             <Avatar user={lookup(user.id, user.username) ?? user} size="sm" />
             {user.username}
           </div>
         ))}
+        {pendingTo && (
+          <div className="flex items-center gap-2 text-sm text-stone-500 dark:text-neutral-400">
+            <ArrowRight size={14} />
+            <Avatar user={pendingTo} size="sm" className="opacity-60" />
+            {pendingTo.username}
+          </div>
+        )}
         <button className={quietButton} onClick={() => setOpen(true)}>
           {task.assignees?.length ? (
             <>
@@ -411,7 +418,7 @@ function EditTaskForm({
     </form>
   );
 }
-/** "Created …" as a quiet note, and the main action always in reach. */
+/** "Created …" as a quiet note, and the main action always in reach (pinned to the bottom on phones). */
 function TaskFooter({ task, created, author }: { task: Task; created: string; author: User | null }) {
   const { t } = useTranslation();
   const confirm = useConfirm();
@@ -423,7 +430,7 @@ function TaskFooter({ task, created, author }: { task: Task; created: string; au
     status.mutate({ id: task.id, status: done ? "ToDo" : "Done" });
   };
   return (
-    <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="sticky bottom-0 -mx-5 mt-6 flex flex-col-reverse gap-3 border-t border-stone-100 bg-white px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mt-8 sm:flex-row sm:items-center sm:justify-between sm:border-0 sm:p-0 dark:border-neutral-800 dark:bg-neutral-900">
       <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-stone-400 dark:text-neutral-500">
         {author && (
           <>
@@ -449,6 +456,224 @@ function TaskFooter({ task, created, author }: { task: Task; created: string; au
   );
 }
 
+/** One property of the task: a quiet label on the left, its value on the right. */
+function Field({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[6.25rem_minmax(0,1fr)] items-start gap-2 sm:gap-3 border-t border-stone-100 py-2.5 text-sm sm:grid-cols-[9rem_minmax(0,1fr)] dark:border-neutral-800">
+      <span className="flex items-center gap-2 pt-0.5 text-stone-500 dark:text-neutral-400">
+        <span className="hidden sm:inline-flex">{icon}</span>
+        {label}
+      </span>
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
+const iconButton =
+  "rounded-lg p-2 text-stone-500 hover:bg-stone-100 hover:text-stone-900 dark:hover:bg-neutral-800 dark:hover:text-neutral-100";
+
+/** Everything else you can do with the task: edit, hand off, history, delete. */
+function TaskMenu({
+  isPersonal,
+  handoff,
+  onEdit,
+  onOffer,
+  onHistory,
+  onDelete,
+}: {
+  isPersonal: boolean;
+  handoff: TaskHandoff;
+  onEdit: () => void;
+  onOffer: () => void;
+  onHistory: () => void;
+  onDelete: () => void;
+}) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const pick = (action: () => void) => () => {
+    setOpen(false);
+    action();
+  };
+  return (
+    <div className="relative">
+      <button aria-label={t("task.more")} title={t("task.more")} aria-expanded={open} onClick={() => setOpen(!open)} className={cn(iconButton, open && "bg-stone-100 dark:bg-neutral-800")}>
+        <MoreHorizontal size={18} />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <>
+            <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+            <motion.div
+              role="menu"
+              initial={{ opacity: 0, y: -4, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -4, scale: 0.98 }}
+              transition={{ duration: 0.12 }}
+              className="absolute right-0 top-full z-20 mt-1 w-60 rounded-2xl border border-stone-200 bg-white p-1.5 shadow-2xl dark:border-neutral-700 dark:bg-neutral-900"
+            >
+              <button role="menuitem" className="menu-item" onClick={pick(onEdit)}>
+                <Pencil size={16} /> {t("common.edit")}
+              </button>
+              {!isPersonal && handoff.canHandOff && (
+                <>
+                  <button role="menuitem" className="menu-item" onClick={pick(onOffer)}>
+                    <ArrowRightLeft size={16} /> {t("handoff.offer")}
+                  </button>
+                  <button role="menuitem" className="menu-item" onClick={pick(() => void handoff.drop())}>
+                    <UserX size={16} /> {t("handoff.dropMenu")}
+                  </button>
+                </>
+              )}
+              {handoff.items.length > 0 && (
+                <button role="menuitem" className="menu-item" onClick={pick(onHistory)}>
+                  <History size={16} /> {t("handoff.historyTitle")}
+                  <span className="ml-auto text-xs text-stone-400">{handoff.items.length}</span>
+                </button>
+              )}
+              <div className="my-1 border-t border-stone-100 dark:border-neutral-800" />
+              <button role="menuitem" className="menu-item text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40" onClick={pick(onDelete)}>
+                <Trash2 size={16} /> {t("common.delete")}
+              </button>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function TaskView({
+  task,
+  isPersonal,
+  onEdit,
+  onClose,
+}: {
+  task: Task;
+  isPersonal: boolean;
+  onEdit: () => void;
+  onClose: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const groupId = useGroupId();
+  const groups = useGroupsQuery();
+  const me = useMeQuery().data;
+  const lookup = useMemberLookup();
+  const confirm = useConfirm();
+  const remove = useDeleteTaskMutation();
+  const handoff = useTaskHandoff(task, !isPersonal);
+  const [panel, setPanel] = useState<null | "offer" | "history">(null);
+  const project = groups.data?.find((g) => g.id === groupId);
+  const done = task.status === "Done";
+  const created = new Intl.DateTimeFormat(i18n.language, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(task.createdAt));
+  const deleteTask = async () => {
+    if (!(await confirm({ title: t("task.deleteTaskConfirm"), confirmLabel: t("common.delete"), danger: true }))) return;
+    remove.mutate(task.id, {
+      onSuccess: () => {
+        onClose();
+        toast.success(t("task.deletedToast", { title: task.title ?? t("task.noTitle") }));
+      },
+    });
+  };
+  return (
+    <>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="mb-1 flex items-center gap-1.5 text-xs text-stone-500 dark:text-neutral-400">
+            {isPersonal ? (
+              <>
+                <Lock size={11} /> {t("task.personal")}
+              </>
+            ) : (
+              project && (
+                <>
+                  <span className="h-2 w-2 rounded-full" style={{ background: colorFor(project.id) }} />
+                  {project.name}
+                </>
+              )
+            )}
+          </p>
+          <h2 className={cn("break-words text-xl font-semibold leading-snug", done && "text-stone-400 line-through dark:text-neutral-500")}>
+            {task.title ?? t("task.noTitle")}
+          </h2>
+        </div>
+        <div className="-mr-2 flex shrink-0 items-center">
+          <button aria-label={t("common.edit")} title={t("common.edit")} onClick={onEdit} className={iconButton}>
+            <Pencil size={17} />
+          </button>
+          <TaskMenu
+            isPersonal={isPersonal}
+            handoff={handoff}
+            onEdit={onEdit}
+            onOffer={() => setPanel("offer")}
+            onHistory={() => setPanel("history")}
+            onDelete={() => void deleteTask()}
+          />
+          <button aria-label={t("common.close")} title={t("common.close")} onClick={onClose} className={iconButton}>
+            <X size={18} />
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-5">
+        <Field icon={<CircleDot size={15} />} label={t("task.status")}>
+          <span className="flex flex-wrap items-center gap-1.5">
+            <StatusPill task={task} />
+            {!isPersonal && <HandoffBadge task={task} handoffTo={handoff.pending?.toName} />}
+          </span>
+        </Field>
+        <Field icon={<Clock3 size={15} />} label={t("common.dueDate")}>
+          <span className={cn(task.isOverdue && "text-red-600 dark:text-red-400")}>
+            {dueLabel(task.dueDate)}
+            {task.durationMinutes ? ` – ${timeRange(new Date(new Date(task.dueDate).getTime() + task.durationMinutes * 60_000), null, i18n.language)}` : ""}
+          </span>
+        </Field>
+        {task.reminderMinutes && task.reminderMinutes.length > 0 && (
+          <Field icon={<Bell size={15} />} label={t("task.reminder")}>
+            {task.reminderMinutes.map((m) => reminderLabel(m, t)).join(", ")}
+          </Field>
+        )}
+        {task.recreatedFromTitle && (
+          <Field icon={<RotateCcw size={15} />} label={t("task.recreated")}>
+            {t("task.recreatedFrom", { title: task.recreatedFromTitle })}
+          </Field>
+        )}
+        {!isPersonal && (
+          <Field icon={<Users size={15} />} label={t("common.assignees")}>
+            <TaskAssignees task={task} pendingTo={handoff.pending ? lookup(handoff.pending.toUserId!, handoff.pending.toName) : null} />
+            <HandoffStatus handoff={handoff} me={me?.id} />
+          </Field>
+        )}
+      </div>
+
+      <section className="mt-6">
+        <h3 className={labelClass}>{t("common.description")}</h3>
+        {task.description ? (
+          <p className="mt-1.5 break-words whitespace-pre-wrap text-[15px] leading-7 text-stone-700 dark:text-neutral-300">{task.description}</p>
+        ) : (
+          <button className={cn(quietButton, "mt-1")} onClick={onEdit}>
+            <Plus size={14} /> {t("task.addDescription")}
+          </button>
+        )}
+      </section>
+      <div className="mt-6">
+        <Subtasks taskId={task.id} subtasks={task.subtasks ?? []} />
+      </div>
+      <TaskFooter task={task} created={created} author={isPersonal ? null : lookup(task.createdBy)} />
+
+      <AnimatePresence>
+        {panel === "offer" && <OfferPanel handoff={handoff} onClose={() => setPanel(null)} />}
+        {panel === "history" && <HistoryPanel items={handoff.items} onClose={() => setPanel(null)} />}
+      </AnimatePresence>
+    </>
+  );
+}
+
 export function TaskDetailsModal({
   taskId,
   editInitially = false,
@@ -458,12 +683,10 @@ export function TaskDetailsModal({
   editInitially?: boolean;
   onClose: () => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const query = useTaskQuery(taskId);
   const groupId = useGroupId();
-  const groups = useGroupsQuery();
   const personal = usePersonalQuery();
-  const lookup = useMemberLookup();
   const [editing, setEditing] = useState(editInitially);
   useEffect(() => setEditing(editInitially), [taskId, editInitially]);
   useEffect(() => {
@@ -474,15 +697,6 @@ export function TaskDetailsModal({
   }, [taskId, onClose]);
   const task = query.data;
   const isPersonal = groupId != null && groupId === personal.data?.groupId;
-  const project = groups.data?.find((g) => g.id === groupId);
-  const fullDate = (value: string) =>
-    new Intl.DateTimeFormat(i18n.language, {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(new Date(value));
   return (
     <AnimatePresence>
       {taskId && (
@@ -490,120 +704,32 @@ export function TaskDetailsModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 overflow-y-auto bg-stone-950/30 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 overflow-y-auto bg-stone-950/30 backdrop-blur-[2px] sm:p-4"
         >
-          <div className="grid min-h-full place-items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-            <Card className="w-full max-w-2xl p-6 shadow-2xl sm:p-7">
-              {/* The task's own name is the header; edit and close are icons beside it. */}
-              <div className="flex items-start justify-between gap-3">
-                <h2
-                  className={cn(
-                    "min-w-0 break-words text-xl font-semibold leading-snug",
-                    !editing && task?.status === "Done" && "text-stone-400 line-through dark:text-neutral-500",
-                  )}
-                >
-                  {editing ? t("task.editing") : task ? (task.title ?? t("task.noTitle")) : "\u00a0"}
-                </h2>
-                <div className="-mt-1 -mr-2 flex shrink-0 items-center">
-                  {task && !editing && (
-                    <button
-                      aria-label={t("common.edit")}
-                      title={t("common.edit")}
-                      onClick={() => setEditing(true)}
-                      className="rounded-lg p-2 text-stone-500 hover:bg-stone-100 hover:text-stone-900 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
-                    >
-                      <Pencil size={17} />
-                    </button>
-                  )}
-                  <button
-                    aria-label={t("common.close")}
-                    title={t("common.close")}
-                    onClick={onClose}
-                    className="rounded-lg p-2 text-stone-500 hover:bg-stone-100 hover:text-stone-900 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-              </div>
-              {query.isPending ? (
-                <p className="py-10 text-center text-sm text-stone-500">
-                  {t("common.loading")}
-                </p>
-              ) : query.isError ? (
-                <p className="py-10 text-center text-sm text-red-700">
-                  {getApiErrorMessage(query.error)}
-                </p>
-              ) : (
-                task && (
-                  <div className="mt-3">
-                    {editing ? (
-                      <div className="mt-2">
-                        <EditTaskForm
-                          task={task}
-                          close={() => setEditing(false)}
-                          onDeleted={onClose}
-                        />
-                      </div>
-                    ) : (
-                      <>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <StatusPill task={task} />
-                          <span className={cn(chipClass, task.isOverdue && "bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300")}>
-                            <Clock3 size={13} /> {dueLabel(task.dueDate)}
-                            {task.durationMinutes ? ` – ${timeRange(new Date(new Date(task.dueDate).getTime() + task.durationMinutes * 60_000), null, i18n.language)}` : ""}
-                          </span>
-                          {task.reminderMinutes && task.reminderMinutes.length > 0 && (
-                            <span className={chipClass}>
-                              <Bell size={12} /> {task.reminderMinutes.map((m) => reminderLabel(m, t)).join(", ")}
-                            </span>
-                          )}
-                          {task.recreatedFromTitle && (
-                            <span className={chipClass}>
-                              <RotateCcw size={12} /> {t("task.recreatedFrom", { title: task.recreatedFromTitle })}
-                            </span>
-                          )}
-                          {isPersonal ? (
-                            <span className={chipClass}>
-                              <Lock size={11} /> {t("task.personal")}
-                            </span>
-                          ) : (
-                            project && (
-                              <span className={chipClass}>
-                                <span className="h-2 w-2 rounded-full" style={{ background: colorFor(project.id) }} />
-                                {project.name}
-                              </span>
-                            )
-                          )}
-                        </div>
-                        {task.description ? (
-                          <p className="mt-5 break-words whitespace-pre-wrap text-[15px] leading-7 text-stone-700 dark:text-neutral-300">
-                            {task.description}
-                          </p>
-                        ) : (
-                          <button className={cn(quietButton, "mt-4")} onClick={() => setEditing(true)}>
-                            <Plus size={14} /> {t("task.addDescription")}
-                          </button>
-                        )}
-                        <div className="mt-7 space-y-7">
-                          {!isPersonal && (
-                            <section>
-                              <h3 className={labelClass}>{t("common.assignees")}</h3>
-                              <TaskAssignees task={task} />
-                            </section>
-                          )}
-                          <Subtasks taskId={task.id} subtasks={task.subtasks ?? []} />
-                        </div>
-                        <TaskFooter
-                          task={task}
-                          created={fullDate(task.createdAt)}
-                          author={isPersonal ? null : lookup(task.createdBy)}
-                        />
-                      </>
-                    )}
+          {/* Phones: a sheet from the bottom edge; larger screens: a centered window. */}
+          <div className="grid min-h-full items-end pt-10 sm:place-items-center sm:pt-0" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+            <motion.div initial={{ y: 30 }} animate={{ y: 0 }} transition={{ duration: 0.2 }} className="w-full sm:max-w-2xl">
+              <Card className="w-full rounded-b-none px-5 pt-5 shadow-2xl sm:rounded-2xl sm:p-7">
+                <div className="mx-auto -mt-1 mb-3 h-1 w-10 rounded-full bg-stone-200 sm:hidden dark:bg-neutral-700" />
+                {query.isPending ? (
+                  <p className="py-10 text-center text-sm text-stone-500">{t("common.loading")}</p>
+                ) : query.isError ? (
+                  <p className="py-10 text-center text-sm text-red-700">{getApiErrorMessage(query.error)}</p>
+                ) : task && editing ? (
+                  <div className="pb-5 sm:pb-0">
+                    <div className="mb-4 flex items-start justify-between gap-3">
+                      <h2 className="text-xl font-semibold leading-snug">{t("task.editing")}</h2>
+                      <button aria-label={t("common.close")} title={t("common.close")} onClick={onClose} className={cn(iconButton, "-mr-2 -mt-1")}>
+                        <X size={18} />
+                      </button>
+                    </div>
+                    <EditTaskForm task={task} close={() => setEditing(false)} onDeleted={onClose} />
                   </div>
-                )
-              )}
-            </Card>
+                ) : (
+                  task && <TaskView task={task} isPersonal={isPersonal} onEdit={() => setEditing(true)} onClose={onClose} />
+                )}
+              </Card>
+            </motion.div>
           </div>
         </motion.div>
       )}

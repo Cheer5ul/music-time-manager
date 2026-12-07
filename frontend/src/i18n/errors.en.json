@@ -73,5 +73,12 @@
   "Beat.TooManyBeats": "A project can have at most 500 beats.",
   "Beat.NotFound": "Beat not found; it may have been deleted.",
   "Beat.AlreadyTaken": "Someone has already taken this beat.",
-  "Beat.NotTaker": "Only the one who took the beat or its author can free it."
+  "Beat.NotTaker": "Only the one who took the beat or its author can free it.",
+  "Handoff.NotAssignee": "Only an assignee of the task can hand it off.",
+  "Handoff.TaskDone": "The task is already done.",
+  "Handoff.NoOneElse": "There is no one else in this project to take the task.",
+  "Handoff.InvalidTarget": "Hand the task to another project member who is not on it yet.",
+  "Handoff.AlreadyOffered": "The task is already waiting for an answer from another member.",
+  "Handoff.NotFound": "Notification not found.",
+  "Handoff.Stale": "No longer valid: the task was changed or taken meanwhile."
 }

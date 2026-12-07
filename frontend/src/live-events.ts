@@ -4,6 +4,8 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { apiBaseUrl, refreshSession } from "./api/client";
+import { getNotifications, notificationsKey, type Notifications } from "./api/handoffs";
+import { handoffActor, handoffText } from "./handoffs";
 
 interface TaskChange {
   groupId: string;
@@ -52,6 +54,19 @@ export function useLiveEvents(myId: string | undefined) {
         void queryClient.invalidateQueries({ queryKey: ["me", "tasks"] });
         void queryClient.invalidateQueries({ queryKey: ["me", "releases"] });
         void queryClient.invalidateQueries({ queryKey: ["groups", change.groupId] });
+        // Another member's change may be a handoff for me: refresh the notifications and toast what is new.
+        if (change.actorId !== myId)
+          void getNotifications().then((fresh) => {
+            const old = queryClient.getQueryData<Notifications>(notificationsKey);
+            queryClient.setQueryData(notificationsKey, fresh);
+            const known = new Set(old?.items.map((h) => `${h.id}:${h.state}`));
+            const news = fresh.items.find((h) => !known.has(`${h.id}:${h.state}`) && handoffActor(h) !== myId);
+            if (old && news)
+              toast(handoffText(news, myId, latest.current.t), {
+                action: { label: latest.current.t("handoff.open"), onClick: () => latest.current.navigate("/notifications") },
+                duration: 10000,
+              });
+          }, () => undefined);
         if (change.actorId !== myId && change.kind === "created")
           toast(latest.current.t("live.created", { name: change.actorName, project: change.groupName }), {
             action: { label: latest.current.t("live.open"), onClick: () => latest.current.navigate(`/p/${change.groupId}`) },

@@ -31,6 +31,7 @@ public class MusicTimeManagerDbContext : DbContext
     public DbSet<FeedCommentEntity> FeedComments { get; set; }
     public DbSet<RefreshTokenEntity> RefreshTokens { get; set; }
     public DbSet<BeatEntity> Beats { get; set; }
+    public DbSet<TaskHandoffEntity> TaskHandoffs { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -130,6 +131,18 @@ public class MusicTimeManagerDbContext : DbContext
             b.Property(x => x.ContentType).HasMaxLength(30).IsRequired();
             b.HasOne(x => x.Group).WithMany().HasForeignKey(x => x.GroupId).OnDelete(DeleteBehavior.Cascade);
             b.HasIndex(x => new { x.GroupId, x.CompletedAt });
+        });
+
+        modelBuilder.Entity<TaskHandoffEntity>(b =>
+        {
+            b.HasKey(h => h.Id);
+            b.Property(h => h.Kind).HasConversion<string>().HasMaxLength(10).IsRequired();
+            b.Property(h => h.State).HasConversion<string>().HasMaxLength(10).IsRequired();
+            // History goes with the task.
+            b.HasOne(h => h.Task).WithMany().HasForeignKey(h => h.TaskId).OnDelete(DeleteBehavior.Cascade);
+            b.HasIndex(h => new { h.TaskId, h.CreatedAt });
+            b.HasIndex(h => h.ToUserId);
+            b.HasIndex(h => h.FromUserId);
         });
 
         base.OnModelCreating(modelBuilder);

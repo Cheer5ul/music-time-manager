@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Loader2, WifiOff } from "lucide-react";
 import { Navigate, Outlet, Route, Routes, useParams } from "react-router-dom";
+import { UpdateBanner } from "./app-update";
 import { BootLoader } from "./boot-loader";
 import { ThemeInitializer, ThemeToaster } from "./components";
 import { AppShell } from "./shell";
@@ -14,6 +15,7 @@ import { MyReleasesPage, ReleasePage, ReleasesPage } from "./release-pages";
 import { AccountPage } from "./account-page";
 import { FeedPage } from "./feed-page";
 import { BeatsPage } from "./beats-page";
+import { NotificationsPage } from "./handoffs";
 import { useLiveEvents } from "./live-events";
 import { useTaskReminders } from "./reminders";
 import { isUnauthorized, useGroupsQuery, useMeQuery } from "./api/hooks";
@@ -91,6 +93,7 @@ export function App() {
     <>
       <ThemeInitializer />
       <ThemeToaster />
+      <UpdateBanner />
       <Routes>
         <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
         <Route path="/register" element={<PublicRoute><RegisterPage /></PublicRoute>} />
@@ -104,6 +107,7 @@ export function App() {
             <Route path="/releases" element={<MyReleasesPage />} />
             <Route path="/releases/:groupId/:releaseId" element={<ReleasePage />} />
             <Route path="/feed" element={<FeedPage />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/settings" element={<AccountPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/p/:groupId" element={<ProjectLayout />}>

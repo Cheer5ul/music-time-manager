@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  Bell,
   CalendarDays,
   Disc3,
   KeyRound,
@@ -24,6 +25,7 @@ import { CreateTaskModal } from "./task-modals";
 import { setAppLanguage } from "./i18n";
 import { useAdminUsersQuery, useGroupsQuery, useMeQuery, useMyTasksQuery, usePersonalQuery } from "./api/hooks";
 import { androidApkUrl, cn, offerAndroidApp } from "./lib";
+import { useNotificationsQuery } from "./api/handoffs";
 import { OnboardingTour } from "./tour";
 
 const navItem = (active: boolean) =>
@@ -158,6 +160,7 @@ function Sidebar() {
   const personalId = usePersonalQuery().data?.groupId;
   const isAdmin = Boolean(me.data?.isSiteAdmin);
   const pending = useAdminUsersQuery("Pending", isAdmin);
+  const notifications = useNotificationsQuery();
   // Same rule as the "My tasks" page: personal list plus project tasks assigned to me.
   const activeMine = (myTasks.data ?? []).filter(
     (task) => task.status !== "Done" && (task.groupId === personalId || task.assignees?.some((a) => a.id === me.data?.id)),
@@ -186,6 +189,10 @@ function Sidebar() {
         </NavLink>
         <NavLink to="/feed" className={({ isActive }) => navItem(isActive)}>
           <Newspaper size={17} /> {t("nav.feed")}
+        </NavLink>
+        <NavLink to="/notifications" className={({ isActive }) => navItem(isActive)}>
+          <Bell size={17} /> {t("nav.notifications")}
+          <Badge count={notifications.data?.unread ?? 0} tone="red" />
         </NavLink>
         {isAdmin && (
           <NavLink to="/admin" className={({ isActive }) => navItem(isActive)}>
@@ -254,6 +261,7 @@ export function AppShell() {
   const location = useLocation();
   const [drawer, setDrawer] = useState(false);
   useEffect(() => setDrawer(false), [location.pathname]);
+  const unread = useNotificationsQuery().data?.unread ?? 0;
 
   return (
     <div className="min-h-screen bg-stone-50 text-stone-900 dark:bg-neutral-950 dark:text-neutral-100">
@@ -299,11 +307,23 @@ export function AppShell() {
           </span>
           TrackFlow
         </Link>
+        <Link
+          to="/notifications"
+          aria-label={t("nav.notifications")}
+          className="relative ml-auto grid h-9 w-9 place-items-center rounded-xl text-stone-600 hover:bg-white dark:text-neutral-300 dark:hover:bg-neutral-800"
+        >
+          <Bell size={19} />
+          {unread > 0 && (
+            <span className="absolute right-0.5 top-0.5 min-w-4 rounded-full bg-red-500 px-1 text-center text-[10px] font-semibold leading-4 text-white">
+              {unread > 9 ? "9+" : unread}
+            </span>
+          )}
+        </Link>
         <button
           data-tour="newTask"
           onClick={() => window.dispatchEvent(new CustomEvent("open-new-task"))}
           aria-label={t("task.new")}
-          className="ml-auto grid h-9 w-9 place-items-center rounded-xl bg-stone-900 text-white dark:bg-white dark:text-stone-900"
+          className="grid h-9 w-9 place-items-center rounded-xl bg-stone-900 text-white dark:bg-white dark:text-stone-900"
         >
           <Plus size={18} />
         </button>
