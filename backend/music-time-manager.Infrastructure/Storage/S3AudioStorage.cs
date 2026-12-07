@@ -139,6 +139,13 @@ public sealed class S3AudioStorage : IAudioStorage, IDisposable
         }
     }
 
+    public Task Copy(string fromKey, string toKey, CancellationToken ct) =>
+        Client.CopyObjectAsync(new CopyObjectRequest
+        {
+            SourceBucket = _options.Bucket, SourceKey = fromKey,
+            DestinationBucket = _options.Bucket, DestinationKey = toKey,
+        }, ct);
+
     /// <summary>attachment with an ASCII fallback and the real (possibly Cyrillic) name per RFC 5987.</summary>
     private static string ContentDisposition(string fileName)
     {

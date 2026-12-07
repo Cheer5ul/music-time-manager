@@ -455,7 +455,8 @@ function contrast(peaks: number[]) {
 /** One song plays at a time across the whole feed. */
 let playing: HTMLAudioElement | null = null;
 
-function AudioPlayer({ media }: { media: FeedMedia }) {
+/** autoPlay: starts at once, for a player opened by a tap on "play". */
+export function AudioPlayer({ media, autoPlay }: { media: FeedMedia; autoPlay?: boolean }) {
   const { t } = useTranslation();
   const audio = useRef<HTMLAudioElement>(null);
   const [isPlaying, setPlaying] = useState(false);
@@ -488,6 +489,15 @@ function AudioPlayer({ media }: { media: FeedMedia }) {
       void el.play().catch(() => toast.error(t("feed.playFailed")));
     } else el.pause();
   };
+
+  useEffect(() => {
+    const el = audio.current;
+    if (!autoPlay || !el) return;
+    if (playing && playing !== el) playing.pause();
+    playing = el;
+    // A browser may refuse to start without a fresh tap; the play button is right there, so no error.
+    void el.play().catch(() => undefined);
+  }, [autoPlay]);
 
   const seek = (e: React.MouseEvent<HTMLDivElement>) => {
     const el = audio.current!;
