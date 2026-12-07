@@ -15,6 +15,7 @@ import {
   Pencil,
   Plus,
   RefreshCw,
+  ShieldCheck,
   ShieldX,
   WifiOff,
   Trash2,
@@ -171,8 +172,13 @@ export function WelcomePage() {
             {t("appName")}
           </div>
           {me.data?.isSiteAdmin && (
-            <Link to="/admin" className="ml-auto mr-4 text-sm font-medium text-stone-900 hover:underline dark:text-neutral-100">
-              {t("admin.title")}
+            <Link
+              to="/admin"
+              title={t("admin.title")}
+              aria-label={t("admin.title")}
+              className="ml-auto mr-4 inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-medium text-stone-900 hover:underline dark:text-neutral-100"
+            >
+              <ShieldCheck size={16} /> <span className="hidden sm:inline">{t("admin.title")}</span>
             </Link>
           )}
           {hasGroups ? (

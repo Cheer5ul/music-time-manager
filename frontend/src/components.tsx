@@ -296,6 +296,37 @@ export function ThemeToaster() {
     />
   );
 }
+/** "Download for Android"; the Chrome workaround shows only after a tap on "Not downloading?". */
+function AndroidDownload() {
+  const { t } = useTranslation();
+  const [stage, setStage] = useState<"idle" | "started" | "help">("idle");
+  // Only Android browsers can hit the stuck-at-100% case: Chrome waits for "Download anyway", in-app browsers (Telegram) never ask.
+  const canStall = /Android/.test(navigator.userAgent);
+  return (
+    <div className="mt-4 flex flex-col items-center gap-1 text-center">
+      <a
+        href={androidApkUrl}
+        onClick={() => canStall && setStage((s) => (s === "idle" ? "started" : s))}
+        className="focus-ring flex w-fit items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-stone-600 transition hover:bg-white hover:text-stone-900 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-white"
+      >
+        <Smartphone size={16} /> {t("app.download")}
+      </a>
+      {stage === "started" && (
+        <button
+          type="button"
+          onClick={() => setStage("help")}
+          className="text-xs text-stone-400 underline-offset-4 hover:underline dark:text-neutral-500"
+        >
+          {t("app.notDownloading")}
+        </button>
+      )}
+      {stage === "help" && (
+        <p className="max-w-xs text-xs text-stone-500 dark:text-neutral-400">{t("app.downloadHint")}</p>
+      )}
+    </div>
+  );
+}
+
 export function AuthShell({
   title,
   children,
@@ -337,14 +368,7 @@ export function AuthShell({
         <p className="mt-5 text-center text-sm text-stone-500 dark:text-neutral-400">
           {footer}
         </p>
-        {offerAndroidApp && (
-          <a
-            href={androidApkUrl}
-            className="focus-ring mx-auto mt-4 flex w-fit items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-stone-600 transition hover:bg-white hover:text-stone-900 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-white"
-          >
-            <Smartphone size={16} /> {t("app.download")}
-          </a>
-        )}
+        {offerAndroidApp && <AndroidDownload />}
       </section>
     </main>
   );

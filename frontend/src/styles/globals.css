@@ -34,7 +34,8 @@
 html,
 body {
   max-width: 100%;
-  overflow-x: hidden;
+  /* clip, not hidden: hidden turns body into a scroll container and the sticky phone header scrolls away. */
+  overflow-x: clip;
 }
 body {
   margin: 0;
