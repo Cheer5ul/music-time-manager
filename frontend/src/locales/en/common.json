@@ -49,7 +49,10 @@
     "change": "Change",
     "unassigned": "Unassigned",
     "search": "Search",
-    "retry": "Retry"
+    "retry": "Retry",
+    "volume": "Volume",
+    "mute": "Mute",
+    "unmute": "Unmute"
   },
   "notifications": {
     "connect": "Connect notifications",
