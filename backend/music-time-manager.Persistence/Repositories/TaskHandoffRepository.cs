@@ -35,13 +35,14 @@ public class TaskHandoffRepository(MusicTimeManagerDbContext db) : ITaskHandoffR
     {
         var myGroups = db.GroupMembers.Where(m => m.UserId == userId).Select(m => m.GroupId);
         var handoffs = db.TaskHandoffs.AsNoTracking()
-            .Where(h => (h.ResolvedAt ?? h.CreatedAt) >= since && (
+            // Only projects I am still in: leaving a project hides its tasks here too.
+            .Where(h => (h.ResolvedAt ?? h.CreatedAt) >= since && myGroups.Contains(h.Task.GroupId!.Value) && (
                 // Offered to me.
                 (h.Kind == HandoffKind.Offer && h.ToUserId == userId)
                 // Someone answered my offer or took the task I dropped.
                 || (h.FromUserId == userId && (h.State == HandoffState.Accepted || h.State == HandoffState.Declined))
                 // Someone in my project cannot do a task.
-                || (h.Kind == HandoffKind.Drop && h.FromUserId != userId && myGroups.Contains(h.Task.GroupId!.Value))))
+                || (h.Kind == HandoffKind.Drop && h.FromUserId != userId)))
             // By creation, not by latest activity: answering must not reorder the list under the cursor.
             .OrderByDescending(h => h.CreatedAt)
             .Take(count);

@@ -86,6 +86,11 @@ public class TaskHandoffTests(ApiFactory factory)
 
         var states = (await owner.GetFromJsonAsync<List<Handoff>>($"{g}/tasks/{taskId}/handoffs"))!.Select(h => h.State);
         Assert.Equal(["Declined", "Cancelled"], states);
+
+        // A member who left the project no longer sees its tasks in notifications.
+        Assert.NotEmpty((await a.GetFromJsonAsync<Inbox>("/me/notifications"))!.Items);
+        Assert.Equal(HttpStatusCode.OK, (await a.DeleteAsync($"{g}/members/{aId}")).StatusCode);
+        Assert.Empty((await a.GetFromJsonAsync<Inbox>("/me/notifications"))!.Items);
     }
 
     [Fact]
