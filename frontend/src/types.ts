@@ -78,6 +78,8 @@ export interface Task {
   /** Title of the overdue task this one replaced (that task is deleted). */
   recreatedFromTitle?: string | null;
   assignees: User[] | null;
+  /** Lists only: who the task is being handed to while that offer waits for an answer. */
+  handoffTo?: User | null;
   subtasks: Subtask[] | null;
   /** Only in cross-project lists (my tasks, calendar). */
   groupId?: string | null;

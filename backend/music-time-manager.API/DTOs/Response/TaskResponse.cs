@@ -22,7 +22,9 @@ public record TaskResponse(
     Guid? ReleaseId = null,
     string? ReleaseTitle = null,
     string? RecreatedFromTitle = null,
-    int[]? ReminderMinutes = null
+    int[]? ReminderMinutes = null,
+    // Who the task is being handed to while that offer waits for an answer (lists only).
+    UserResponseWithId? HandoffTo = null
     )
 {
     public static TaskResponse From(TaskWithAssignees item, Guid? groupId = null, string? groupName = null)
@@ -34,6 +36,7 @@ public record TaskResponse(
             item.Assignees.Select(a => new UserResponseWithId(a.UserId, a.UserName ?? string.Empty)).ToList(),
             t.SubTasks.Select(st => new SubtaskResponse(st.Id, st.Title, st.Status, isOverdue && st.Status != CoreStatus.Done, t.Id)).ToList(),
             groupId, groupName, t.DurationMinutes, item.ReleaseId, item.ReleaseTitle, t.RecreatedFromTitle,
-            t.ReminderMinutes);
+            t.ReminderMinutes,
+            item.HandoffTo is { } h ? new UserResponseWithId(h.UserId, h.UserName ?? string.Empty) : null);
     }
 }

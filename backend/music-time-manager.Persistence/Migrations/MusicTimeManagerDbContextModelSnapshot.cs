@@ -416,6 +416,48 @@ namespace music_time_manager.Persistence.Migrations
                     b.ToTable("Tasks");
                 });
 
+            modelBuilder.Entity("music_time_manager.Persistence.Entities.TaskHandoffEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("FromUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<Guid>("TaskId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ToUserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FromUserId");
+
+                    b.HasIndex("ToUserId");
+
+                    b.HasIndex("TaskId", "CreatedAt");
+
+                    b.ToTable("TaskHandoffs");
+                });
+
             modelBuilder.Entity("music_time_manager.Persistence.Entities.TelegramLinkEntity", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -599,6 +641,9 @@ namespace music_time_manager.Persistence.Migrations
 
                     b.Property<bool>("IsSiteAdmin")
                         .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("NotificationsSeenAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime?>("OnboardingDoneAt")
                         .HasColumnType("timestamp with time zone");
@@ -800,6 +845,17 @@ namespace music_time_manager.Persistence.Migrations
                     b.Navigation("RecreatedFromTask");
 
                     b.Navigation("Release");
+                });
+
+            modelBuilder.Entity("music_time_manager.Persistence.Entities.TaskHandoffEntity", b =>
+                {
+                    b.HasOne("music_time_manager.Persistence.Entities.TaskEntity", "Task")
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Task");
                 });
 
             modelBuilder.Entity("music_time_manager.Persistence.Entities.TrackCommentEntity", b =>

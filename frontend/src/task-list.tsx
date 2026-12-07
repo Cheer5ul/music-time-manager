@@ -2,7 +2,7 @@ import { type ReactNode, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "framer-motion";
-import { CalendarClock, Check, ChevronRight, Clock3, Disc3, ListTree, Lock, RotateCcw } from "lucide-react";
+import { ArrowRightLeft, CalendarClock, Check, ChevronRight, Clock3, Disc3, ListTree, Lock, RotateCcw, UserX } from "lucide-react";
 import { toast } from "sonner";
 import { AvatarGroup, Card } from "./components";
 import { useQueryClient } from "@tanstack/react-query";
@@ -39,6 +39,27 @@ export function StatusPill({ task }: { task: Task }) {
   );
 }
 
+/** Beside the status: who the task is being handed to, or that nobody works on it. Project tasks only. */
+export function HandoffBadge({ task, handoffTo }: { task: Task; handoffTo?: string | null }) {
+  const { t } = useTranslation();
+  if (task.status === "Done") return null;
+  const name = handoffTo ?? task.handoffTo?.username;
+  const base = "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium";
+  if (name)
+    return (
+      <span className={cn(base, "bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200")}>
+        <ArrowRightLeft size={11} /> {t("handoff.badgeTo", { name })}
+      </span>
+    );
+  if (!task.assignees?.length)
+    return (
+      <span className={cn(base, "bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300")}>
+        <UserX size={11} /> {t("handoff.badgeFree")}
+      </span>
+    );
+  return null;
+}
+
 type RowProps = {
   task: Task;
   showProject?: boolean;
@@ -60,9 +81,10 @@ function TaskRowInner({ task, showProject, onOpen, onRecreate }: RowProps) {
   }));
   const personal = usePersonalQuery();
   const isPersonal = task.groupId != null && task.groupId === personal.data?.groupId;
+  const groupId = useGroupId();
+  const inPersonalList = task.groupId == null && groupId != null && groupId === personal.data?.groupId;
   const next: TaskStatus | null = task.status === "ToDo" ? "InProgress" : task.status === "InProgress" ? "Done" : null;
   const queryClient = useQueryClient();
-  const groupId = useGroupId();
   const confirm = useConfirm();
   const setStatus = async (status: TaskStatus) => {
     // Explicit question first (like logout), undo toast as a second safety net.
@@ -124,6 +146,7 @@ function TaskRowInner({ task, showProject, onOpen, onRecreate }: RowProps) {
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-stone-500 dark:text-neutral-400">
             <StatusPill task={task} />
+            {!isPersonal && !inPersonalList && <HandoffBadge task={task} />}
             <span className={cn("inline-flex items-center gap-1", task.isOverdue && "text-red-600 dark:text-red-400")}>
               <Clock3 size={13} /> {dueLabel(task.dueDate)}
               {task.durationMinutes ? ` – ${timeRange(new Date(new Date(task.dueDate).getTime() + task.durationMinutes * 60_000), null, i18n.language)}` : ""}

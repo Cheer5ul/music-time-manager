@@ -30,6 +30,7 @@ public class MusicTimeManagerDbContext : DbContext
     public DbSet<FeedLikeEntity> FeedLikes { get; set; }
     public DbSet<FeedCommentEntity> FeedComments { get; set; }
     public DbSet<RefreshTokenEntity> RefreshTokens { get; set; }
+    public DbSet<TaskHandoffEntity> TaskHandoffs { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -117,6 +118,18 @@ public class MusicTimeManagerDbContext : DbContext
             b.Property(c => c.Text).HasMaxLength(music_time_manager.Core.Models.FeedRules.MAX_COMMENT_LENGTH).IsRequired();
             b.HasOne(c => c.Post).WithMany(p => p.Comments).HasForeignKey(c => c.PostId).OnDelete(DeleteBehavior.Cascade);
             b.HasIndex(c => new { c.PostId, c.CreatedAt });
+        });
+
+        modelBuilder.Entity<TaskHandoffEntity>(b =>
+        {
+            b.HasKey(h => h.Id);
+            b.Property(h => h.Kind).HasConversion<string>().HasMaxLength(10).IsRequired();
+            b.Property(h => h.State).HasConversion<string>().HasMaxLength(10).IsRequired();
+            // History goes with the task.
+            b.HasOne(h => h.Task).WithMany().HasForeignKey(h => h.TaskId).OnDelete(DeleteBehavior.Cascade);
+            b.HasIndex(h => new { h.TaskId, h.CreatedAt });
+            b.HasIndex(h => h.ToUserId);
+            b.HasIndex(h => h.FromUserId);
         });
 
         base.OnModelCreating(modelBuilder);

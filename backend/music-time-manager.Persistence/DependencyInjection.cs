@@ -39,6 +39,7 @@ public static class DependencyInjection
         services.AddScoped<IReleaseRepository, ReleaseRepository>();
         services.AddScoped<ITrackRepository, TrackRepository>();
         services.AddScoped<IFeedRepository, FeedRepository>();
+        services.AddScoped<ITaskHandoffRepository, TaskHandoffRepository>();
         
         return services;
     }
