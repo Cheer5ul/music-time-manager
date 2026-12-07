@@ -8,9 +8,9 @@ import {
 } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Check, Eye, EyeOff } from "lucide-react";
+import { Check, Eye, EyeOff, Smartphone } from "lucide-react";
 import { Toaster } from "sonner";
-import { cn, gradientFor, initials } from "./lib";
+import { androidApkUrl, cn, gradientFor, initials, offerAndroidApp } from "./lib";
 import { avatarUrl } from "./api/users";
 import type { User } from "./types";
 import { setAppLanguage } from "./i18n";
@@ -337,6 +337,14 @@ export function AuthShell({
         <p className="mt-5 text-center text-sm text-stone-500 dark:text-neutral-400">
           {footer}
         </p>
+        {offerAndroidApp && (
+          <a
+            href={androidApkUrl}
+            className="focus-ring mx-auto mt-4 flex w-fit items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-stone-600 transition hover:bg-white hover:text-stone-900 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-white"
+          >
+            <Smartphone size={16} /> {t("app.download")}
+          </a>
+        )}
       </section>
     </main>
   );

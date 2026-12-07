@@ -83,6 +83,7 @@
     "complete": "Done",
     "recreate": "Recreate"
   },
+  "app": { "download": "Download for Android" },
   "auth": {
     "loginTitle": "Sign in",
     "registerTitle": "Create account",

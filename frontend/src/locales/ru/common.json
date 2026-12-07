@@ -83,6 +83,7 @@
     "complete": "Готово",
     "recreate": "Пересоздать"
   },
+  "app": { "download": "Скачать для Android" },
   "auth": {
     "loginTitle": "Войдите в аккаунт",
     "registerTitle": "Создать аккаунт",

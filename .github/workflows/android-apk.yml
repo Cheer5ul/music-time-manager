@@ -1,5 +1,8 @@
 name: Android APK
 
+# Pull requests: debug APK as a build artifact, to check the build.
+# Push to main: signed release APK published as the latest GitHub Release;
+# the site's "Download for Android" button links to releases/latest/download/trackflow.apk.
 on:
   push:
     branches: [main]
@@ -7,9 +10,15 @@ on:
   pull_request:
     paths: ["frontend/**", ".github/workflows/android-apk.yml"]
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      RELEASE: ${{ github.event_name == 'push' }}
+      VERSION_CODE: ${{ github.run_number }}
     defaults:
       run:
         working-directory: frontend
@@ -29,17 +38,39 @@ jobs:
 
       - run: npm ci
 
-      # shortcut: debug-signed APK, swap for a release keystore from secrets before handing it to users.
       - run: npm run build
         env:
           VITE_API_URL: ${{ vars.VITE_API_URL }}
 
       - run: npx cap sync android
 
-      - run: ./gradlew assembleDebug
+      - name: Debug APK
+        if: env.RELEASE != 'true'
+        run: ./gradlew assembleDebug
         working-directory: frontend/android
 
       - uses: actions/upload-artifact@v4
+        if: env.RELEASE != 'true'
         with:
           name: trackflow-debug-apk
           path: frontend/android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Signed release APK
+        if: env.RELEASE == 'true'
+        working-directory: frontend/android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
+          ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.jks" ./gradlew assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/trackflow.apk"
+
+      - name: Publish GitHub Release
+        if: env.RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "android-v$VERSION_CODE" "$RUNNER_TEMP/trackflow.apk"
+          --title "TrackFlow Android 1.0.$VERSION_CODE"
+          --notes "Built from ${GITHUB_SHA::7}. Install: open on the phone, allow installs from this source."
+          --latest

@@ -15,6 +15,7 @@ import {
   Plus,
   Settings,
   ShieldCheck,
+  Smartphone,
   X,
 } from "lucide-react";
 import { Avatar, LogoMark, ProjectTile, useConfirmedLogout, useDarkMode } from "./components";
@@ -22,7 +23,7 @@ import { CreateProjectDialog, JoinProjectDialog } from "./group-pages";
 import { CreateTaskModal } from "./task-modals";
 import { setAppLanguage } from "./i18n";
 import { useAdminUsersQuery, useGroupsQuery, useMeQuery, useMyTasksQuery, usePersonalQuery } from "./api/hooks";
-import { cn } from "./lib";
+import { androidApkUrl, cn, offerAndroidApp } from "./lib";
 import { OnboardingTour } from "./tour";
 
 const navItem = (active: boolean) =>
@@ -100,6 +101,11 @@ function AccountMenu() {
                   ))}
                 </span>
               </div>
+              {offerAndroidApp && (
+                <a role="menuitem" href={androidApkUrl} onClick={() => setOpen(false)} className="menu-item">
+                  <Smartphone size={16} /> {t("app.download")}
+                </a>
+              )}
               <div className="my-1 border-t border-stone-100 dark:border-neutral-800" />
               <button
                 role="menuitem"
