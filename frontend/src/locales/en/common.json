@@ -83,7 +83,10 @@
     "complete": "Done",
     "recreate": "Recreate"
   },
-  "app": { "download": "Download for Android" },
+  "app": {
+    "download": "Download for Android",
+    "downloadHint": "Open this page in Chrome. If the download stops at 100%, open Chrome → Downloads and tap \"Download anyway\"."
+  },
   "auth": {
     "loginTitle": "Sign in",
     "registerTitle": "Create account",

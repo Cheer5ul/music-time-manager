@@ -83,7 +83,10 @@
     "complete": "Готово",
     "recreate": "Пересоздать"
   },
-  "app": { "download": "Скачать для Android" },
+  "app": {
+    "download": "Скачать для Android",
+    "downloadHint": "Откройте страницу в Chrome. Если загрузка застыла на 100%, зайдите в Chrome → Загрузки и нажмите «Всё равно скачать»."
+  },
   "auth": {
     "loginTitle": "Войдите в аккаунт",
     "registerTitle": "Создать аккаунт",

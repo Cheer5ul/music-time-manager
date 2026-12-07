@@ -345,6 +345,10 @@ export function AuthShell({
             <Smartphone size={16} /> {t("app.download")}
           </a>
         )}
+        {offerAndroidApp && /Android/.test(navigator.userAgent) && (
+          // Chrome holds an APK at 100% until "Download anyway" is confirmed; in-app browsers (Telegram) never show that prompt.
+          <p className="mx-auto mt-1 max-w-xs text-center text-xs text-stone-400 dark:text-neutral-500">{t("app.downloadHint")}</p>
+        )}
       </section>
     </main>
   );

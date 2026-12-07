@@ -288,7 +288,7 @@ export function AppShell() {
         </button>
       </motion.aside>
 
-      <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-stone-200/70 bg-stone-50/85 px-4 py-3 backdrop-blur-md dark:border-neutral-800 dark:bg-neutral-950/85 md:hidden">
+      <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-stone-200/70 bg-stone-50 px-4 py-3 dark:border-neutral-800 dark:bg-neutral-950 md:hidden">
         <button onClick={() => setDrawer(true)} aria-label={t("nav.menu")} className="rounded-lg p-1.5 hover:bg-white dark:hover:bg-neutral-800">
           <Menu size={20} />
         </button>
