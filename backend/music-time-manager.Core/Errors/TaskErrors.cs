@@ -8,6 +8,7 @@ public static class TaskErrors
         public const string InvalidDescription = "Task.InvalidDescription";
         public const string InvalidDueDate = "Task.InvalidDueDate";
         public const string InvalidDuration = "Task.InvalidDuration";
+        public const string InvalidReminders = "Task.InvalidReminders";
         public const string DoesNotExist = "Task.DoesNotExist";
         public const string MustHaveAtLeastOneAssignee = "Task.MustHaveAtLeastOneAssignee";
         public const string AssigneeNotInGroup = "Task.AssigneeNotInGroup";
@@ -28,6 +29,11 @@ public static class TaskErrors
     public static Error InvalidDuration(int minutes) =>
         new Error(Codes.InvalidDuration,
             $"Duration '{minutes}' minutes is invalid.",
+            ErrorType.Validation);
+
+    public static Error InvalidReminders() =>
+        new Error(Codes.InvalidReminders,
+            "Up to 5 reminders, each from 0 minutes to 4 weeks before the task.",
             ErrorType.Validation);
 
     public static Error DoesNotExist(Guid id) =>

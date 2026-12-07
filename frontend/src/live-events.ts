@@ -1,9 +1,9 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { apiBaseUrl } from "./api/client";
+import { apiBaseUrl, refreshSession } from "./api/client";
 
 interface TaskChange {
   groupId: string;
@@ -21,32 +21,48 @@ export function useLiveEvents(myId: string | undefined) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { t } = useTranslation();
+  // navigate changes on every route change: read it from a ref, or each tab switch would reopen the stream.
+  const latest = useRef({ navigate, t });
+  latest.current = { navigate, t };
   useEffect(() => {
     if (!myId) return;
-    const source = new EventSource(`${apiBaseUrl}/events`, { withCredentials: true });
+    let source: EventSource;
+    let stopped = false;
     let dropped = false;
     let planned = false;
-    // The server ends each stream after a while so its auth check runs again; that reconnect needs no refetch.
-    source.addEventListener("bye", () => (planned = true));
-    source.addEventListener("error", () => {
-      dropped = !planned;
-      planned = false;
-    });
-    source.addEventListener("open", () => {
-      if (dropped) void queryClient.invalidateQueries();
-      dropped = false;
-    });
-    source.addEventListener("tasks", (event) => {
-      const change = JSON.parse((event as MessageEvent<string>).data) as TaskChange;
-      void queryClient.invalidateQueries({ queryKey: ["me", "tasks"] });
-      void queryClient.invalidateQueries({ queryKey: ["me", "releases"] });
-      void queryClient.invalidateQueries({ queryKey: ["groups", change.groupId] });
-      if (change.actorId !== myId && change.kind === "created")
-        toast(t("live.created", { name: change.actorName, project: change.groupName }), {
-          action: { label: t("live.open"), onClick: () => navigate(`/p/${change.groupId}`) },
-          duration: 8000,
-        });
-    });
-    return () => source.close();
-  }, [myId, queryClient, navigate, t]);
+    const connect = () => {
+      source = new EventSource(`${apiBaseUrl}/events`, { withCredentials: true });
+      // The server ends each stream after a while so its auth check runs again; that reconnect needs no refetch.
+      source.addEventListener("bye", () => (planned = true));
+      source.addEventListener("error", () => {
+        dropped = !planned;
+        planned = false;
+        // CLOSED means the server refused the reconnect (expired access token): renew the session and connect again.
+        if (source.readyState === EventSource.CLOSED && !stopped) {
+          dropped = true;
+          void refreshSession().then((ok) => ok && !stopped && connect());
+        }
+      });
+      source.addEventListener("open", () => {
+        if (dropped) void queryClient.invalidateQueries();
+        dropped = false;
+      });
+      source.addEventListener("tasks", (event) => {
+        const change = JSON.parse((event as MessageEvent<string>).data) as TaskChange;
+        void queryClient.invalidateQueries({ queryKey: ["me", "tasks"] });
+        void queryClient.invalidateQueries({ queryKey: ["me", "releases"] });
+        void queryClient.invalidateQueries({ queryKey: ["groups", change.groupId] });
+        if (change.actorId !== myId && change.kind === "created")
+          toast(latest.current.t("live.created", { name: change.actorName, project: change.groupName }), {
+            action: { label: latest.current.t("live.open"), onClick: () => latest.current.navigate(`/p/${change.groupId}`) },
+            duration: 8000,
+          });
+      });
+    };
+    connect();
+    return () => {
+      stopped = true;
+      source.close();
+    };
+  }, [myId, queryClient]);
 }

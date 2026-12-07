@@ -68,6 +68,24 @@ A shared feed for everyone on TrackFlow: text posts with up to four photos or vi
   <img src="docs/screenshots/v2/mobile-tasks.png" width="260" alt="My tasks on a phone, dark mode">
 </p>
 
+### 🤖 Android app
+The same React app in a native shell (Capacitor), with what a browser can't do:
+- **Reminders set by the phone itself**, so they arrive on time even while the server sleeps. Several per task, like "a day before + 30 min + 10 min". **Snooze 5 min** and **Dismiss** work right in the notification shade; marking a task done stays with the person.
+- **Stays signed in**: rotating refresh tokens, 60 days.
+- **Offline viewing**: the last tasks are kept on the phone and shown while the server wakes up or there is no network.
+- Back gesture and button, own launcher icon, a debug APK built by GitHub Actions.
+
+<p align="center">
+  <img src="docs/screenshots/v2/mobile-reminder.png" width="320" alt="A task reminder in the notification shade with Snooze and Dismiss">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/v2/mobile-task-form.png" width="260" alt="New task form: due date, duration and several reminders">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/v2/mobile-offline.png" width="260" alt="Saved tasks shown without a connection">
+</p>
+<p align="center">
+  <img src="docs/screenshots/v2/mobile-icon.png" width="420" alt="TrackFlow icon on the home screen">
+</p>
+
 ### 🧩 Also inside
 - Projects with invite codes, members and roles; accounts approved by a site admin.
 - **Live updates** over Server-Sent Events: a change by a teammate shows up without a reload.
@@ -83,11 +101,12 @@ A shared feed for everyone on TrackFlow: text posts with up to four photos or vi
 
 ### 🔐 Security
 - JWT in an `HttpOnly`, `Secure`, `SameSite` cookie, never visible to JavaScript; a CSRF header on state-changing requests.
+- Short access token plus a rotating refresh token (stored hashed, limited to `/auth`); a ban, a refusal or a password change ends every session.
 - Separate rate limits for reads and writes, plus a stricter one for login.
 - Audio is private: short-lived signed URLs only. An upload URL is signed for one exact file (path, type, size and MD5), and the server checks the stored file (size, type, audio signature) before a version counts.
 
 ### 🧪 Tests
-85 integration tests run the real API against throwaway PostgreSQL and MinIO containers (Testcontainers), including project isolation, permissions and storage cleanup.
+94 integration tests run the real API against throwaway PostgreSQL and MinIO containers (Testcontainers), including project isolation, permissions and storage cleanup.
 
 ## 🧰 Tech Stack
 
@@ -98,6 +117,7 @@ A shared feed for everyone on TrackFlow: text posts with up to four photos or vi
 | File storage | Backblaze B2 (S3 API, AWS SDK) |
 | Auth | JWT in a cookie |
 | Frontend | React 19, TypeScript, Vite |
+| Mobile | Capacitor 9 (Android), native reminders in Java (AlarmManager) |
 | Data | TanStack Query, Axios, Server-Sent Events |
 | Audio | wavesurfer.js, lamejs (MP3 in a Web Worker) |
 | UI | Tailwind CSS, Framer Motion, i18next |
@@ -116,6 +136,7 @@ backend/
 └── music-time-manager.Tests            # Integration tests (Testcontainers)
 
 frontend/src/                            # React app, API hooks, MP3 worker
+frontend/android/                        # Android shell (Capacitor) and native reminders
 
 docs/
 ├── en/                                  # Requirements, DB design, API design
@@ -177,5 +198,7 @@ The first version of this README, from before the music rework: [`docs/readme-hi
 - [x] Tracks, versions, notes on the waveform
 - [x] Personal releases
 - [x] News feed: posts with photos, video and music, likes, comments
+- [x] Android app with local reminders and offline viewing
+- [ ] App updates banner, signed release APK, push events (FCM), iPhone
 - [ ] Free beats board
 - [ ] Engineer tools: plugin chains, references

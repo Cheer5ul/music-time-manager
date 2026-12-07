@@ -34,7 +34,7 @@ public static class ApiExtensions
                 {
                     OnMessageReceived = context =>
                     {
-                        context.Token = context.Request.Cookies["access_token"];
+                        context.Token = context.Request.Cookies[AuthCookies.Access];
                         
                         return Task.CompletedTask;
                     }

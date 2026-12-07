@@ -43,7 +43,7 @@ import {
   useTasksQuery,
   useUserStatsQuery,
 } from "./api/hooks";
-import { cn, formatDate, pageMotion } from "./lib";
+import { cn, formatDate, pageMotion, isTouch } from "./lib";
 import type { AccountStatus, GroupMember, Invite, Task } from "./types";
 
 // ---------- full-screen states ----------
@@ -198,7 +198,7 @@ export function WelcomePage() {
             <p className="mt-1 text-sm text-stone-500 dark:text-neutral-400">{t("welcome.createText")}</p>
             <form onSubmit={submitCreate} className="mt-5 space-y-3">
               <Input
-                autoFocus={mode !== "join"}
+                autoFocus={!isTouch && mode !== "join"}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={t("welcome.namePlaceholder")}
@@ -221,7 +221,7 @@ export function WelcomePage() {
             <p className="mt-1 text-sm text-stone-500 dark:text-neutral-400">{t("welcome.joinText")}</p>
             <form onSubmit={submitJoin} className="mt-5 space-y-3">
               <Input
-                autoFocus={mode === "join"}
+                autoFocus={!isTouch && mode === "join"}
                 value={code}
                 onChange={(e) => setCode(formatCode(e.target.value))}
                 placeholder="K7M2-QXPA"
@@ -413,7 +413,7 @@ export function CreateProjectDialog({ open, onClose }: { open: boolean; onClose:
   return (
     <SmallDialog open={open} onClose={onClose} title={t("welcome.createTitle")} text={t("welcome.createText")}>
       <form onSubmit={submit} className="space-y-3">
-        <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t("welcome.namePlaceholder")} maxLength={100} aria-label={t("welcome.nameLabel")} />
+        <Input autoFocus={!isTouch} value={name} onChange={(e) => setName(e.target.value)} placeholder={t("welcome.namePlaceholder")} maxLength={100} aria-label={t("welcome.nameLabel")} />
         {create.isError && <p className="text-sm text-red-700">{getApiErrorMessage(create.error)}</p>}
         <Button className="w-full" disabled={create.isPending || !name.trim()}>
           {create.isPending ? t("common.creating") : t("welcome.createButton")}
@@ -442,7 +442,7 @@ export function JoinProjectDialog({ open, onClose }: { open: boolean; onClose: (
     <SmallDialog open={open} onClose={onClose} title={t("welcome.joinTitle")} text={t("welcome.joinText")}>
       <form onSubmit={submit} className="space-y-3">
         <Input
-          autoFocus
+          autoFocus={!isTouch}
           value={code}
           onChange={(e) => setCode(formatCode(e.target.value))}
           placeholder="K7M2-QXPA"

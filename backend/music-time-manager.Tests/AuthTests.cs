@@ -120,4 +120,80 @@ public class AuthTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
+
+    // Refresh tokens: the mobile app stays signed in, but a token works once and dies on logout or password change.
+
+    private static string RefreshCookie(HttpResponseMessage response)
+    {
+        var header = response.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("refresh_token="));
+        Assert.Contains("path=/auth", header, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("httponly", header, StringComparison.OrdinalIgnoreCase);
+        return header.Split(';')[0]["refresh_token=".Length..];
+    }
+
+    private async Task<(HttpClient Client, string Username, string Refresh)> LoginCapturingRefresh(string? username = null)
+    {
+        username ??= await factory.CreateApiClient().RegisterAndLogin();
+        var client = factory.CreateApiClient();
+        var login = await client.PostAsJsonAsync("/auth/login",
+            new { username, password = ApiClientExtensions.DefaultPassword });
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        return (client, username, RefreshCookie(login));
+    }
+
+    /// <summary>Calls /auth/refresh with only this refresh token: no access cookie, like an app whose JWT expired.</summary>
+    private async Task<HttpResponseMessage> RefreshWith(string? refreshToken)
+    {
+        var raw = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost"), HandleCookies = false });
+        var request = new HttpRequestMessage(HttpMethod.Post, "/auth/refresh");
+        request.Headers.Add("X-Requested-With", "XMLHttpRequest");
+        if (refreshToken is not null) request.Headers.Add("Cookie", $"refresh_token={refreshToken}");
+        return await raw.SendAsync(request);
+    }
+
+    [Fact]
+    public async Task Refresh_issues_new_tokens_and_the_old_one_works_only_once()
+    {
+        var (_, _, refresh) = await LoginCapturingRefresh();
+
+        var first = await RefreshWith(refresh);
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Contains(first.Headers.GetValues("Set-Cookie"), c => c.StartsWith("access_token="));
+        Assert.NotEqual(refresh, RefreshCookie(first));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await RefreshWith(refresh)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Refresh_without_or_with_unknown_token_is_unauthorized()
+    {
+        Assert.Equal(HttpStatusCode.Unauthorized, (await RefreshWith(null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await RefreshWith(new string('A', 64))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Logout_revokes_the_refresh_token()
+    {
+        var (client, _, refresh) = await LoginCapturingRefresh();
+
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsync("/auth/logout", null)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await RefreshWith(refresh)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Password_change_signs_out_other_devices_but_keeps_this_one()
+    {
+        var username = (await (await factory.CreateApprovedClient()).GetMe()).Username;
+        var (_, _, phoneRefresh) = await LoginCapturingRefresh(username);
+        var (laptop, _, _) = await LoginCapturingRefresh(username);
+        var me = await laptop.GetMe();
+
+        var change = await laptop.PatchAsJsonAsync($"/users/{me.Id}/password",
+            new { currentPassword = ApiClientExtensions.DefaultPassword, newPassword = "another-password-456" });
+        Assert.Equal(HttpStatusCode.OK, change.StatusCode);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await RefreshWith(phoneRefresh)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await RefreshWith(RefreshCookie(change))).StatusCode);
+    }
 }

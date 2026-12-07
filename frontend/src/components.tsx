@@ -8,9 +8,9 @@ import {
 } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Check, Eye, EyeOff } from "lucide-react";
+import { Check, Eye, EyeOff, Smartphone } from "lucide-react";
 import { Toaster } from "sonner";
-import { cn, gradientFor, initials } from "./lib";
+import { androidApkUrl, cn, gradientFor, initials, offerAndroidApp } from "./lib";
 import { avatarUrl } from "./api/users";
 import type { User } from "./types";
 import { setAppLanguage } from "./i18n";
@@ -22,7 +22,7 @@ export function LogoMark({ size }: { size: number }) {
   return (
     <svg width={size} height={size} viewBox="2 2 20 20" fill="currentColor" aria-hidden>
       <g transform="translate(1 0)">
-        <ellipse cx="5.4" cy="17.2" rx="2.3" ry="1.7" transform="rotate(-20 5.4 17.2)" />
+        <ellipse cx="6.3" cy="17.2" rx="2.3" ry="1.7" transform="rotate(-20 6.3 17.2)" />
         <rect x="6.6" y="4.5" width="1.8" height="12.8" rx="0.9" />
         <rect x="10.1" y="7" width="1.8" height="10" rx="0.9" opacity="0.75" />
         <rect x="13.6" y="8.5" width="1.8" height="7" rx="0.9" opacity="0.5" />
@@ -337,6 +337,14 @@ export function AuthShell({
         <p className="mt-5 text-center text-sm text-stone-500 dark:text-neutral-400">
           {footer}
         </p>
+        {offerAndroidApp && (
+          <a
+            href={androidApkUrl}
+            className="focus-ring mx-auto mt-4 flex w-fit items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-stone-600 transition hover:bg-white hover:text-stone-900 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-white"
+          >
+            <Smartphone size={16} /> {t("app.download")}
+          </a>
+        )}
       </section>
     </main>
   );

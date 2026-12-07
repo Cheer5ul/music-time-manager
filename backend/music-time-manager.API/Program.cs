@@ -191,7 +191,10 @@ builder.Services.AddCors(options =>
         policy.WithOrigins(
                 "http://127.0.0.1:5173",
                 "http://localhost:5173",
-                "https://music-time-manager-1.onrender.com")
+                "https://music-time-manager-1.onrender.com",
+                // Capacitor mobile app WebView origins (Android, iOS).
+                "https://localhost",
+                "capacitor://localhost")
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();

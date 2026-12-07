@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "framer-motion";
@@ -14,6 +15,7 @@ import {
   Plus,
   Settings,
   ShieldCheck,
+  Smartphone,
   X,
 } from "lucide-react";
 import { Avatar, LogoMark, ProjectTile, useConfirmedLogout, useDarkMode } from "./components";
@@ -21,7 +23,7 @@ import { CreateProjectDialog, JoinProjectDialog } from "./group-pages";
 import { CreateTaskModal } from "./task-modals";
 import { setAppLanguage } from "./i18n";
 import { useAdminUsersQuery, useGroupsQuery, useMeQuery, useMyTasksQuery, usePersonalQuery } from "./api/hooks";
-import { cn } from "./lib";
+import { androidApkUrl, cn, offerAndroidApp } from "./lib";
 import { OnboardingTour } from "./tour";
 
 const navItem = (active: boolean) =>
@@ -99,6 +101,11 @@ function AccountMenu() {
                   ))}
                 </span>
               </div>
+              {offerAndroidApp && (
+                <a role="menuitem" href={androidApkUrl} onClick={() => setOpen(false)} className="menu-item">
+                  <Smartphone size={16} /> {t("app.download")}
+                </a>
+              )}
               <div className="my-1 border-t border-stone-100 dark:border-neutral-800" />
               <button
                 role="menuitem"
@@ -226,8 +233,14 @@ function Sidebar() {
           </button>
         </div>
       </nav>
-      <CreateProjectDialog open={dialog === "create"} onClose={() => setDialog(null)} />
-      <JoinProjectDialog open={dialog === "join"} onClose={() => setDialog(null)} />
+      {/* Portal: the phone menu is a transformed layer, which would trap fixed-position dialogs inside it. */}
+      {createPortal(
+        <>
+          <CreateProjectDialog open={dialog === "create"} onClose={() => setDialog(null)} />
+          <JoinProjectDialog open={dialog === "join"} onClose={() => setDialog(null)} />
+        </>,
+        document.body,
+      )}
 
       <div data-tour="account" className="mt-3 border-t border-stone-200/80 pt-3 dark:border-neutral-800">
         <AccountMenu />
@@ -248,35 +261,32 @@ export function AppShell() {
         <Sidebar />
       </aside>
 
-      <AnimatePresence>
-        {drawer && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-40 bg-stone-950/30 backdrop-blur-sm md:hidden"
-              onClick={() => setDrawer(false)}
-            />
-            <motion.aside
-              initial={{ x: "-100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "-100%" }}
-              transition={{ type: "spring", stiffness: 380, damping: 36 }}
-              className="fixed inset-y-0 left-0 z-50 flex w-72 bg-stone-50 shadow-2xl dark:bg-neutral-950 md:hidden"
-            >
-              <Sidebar />
-              <button
-                onClick={() => setDrawer(false)}
-                aria-label={t("common.close")}
-                className="absolute right-3 top-4 rounded-lg p-1.5 text-stone-500 hover:bg-white dark:hover:bg-neutral-800"
-              >
-                <X size={18} />
-              </button>
-            </motion.aside>
-          </>
-        )}
-      </AnimatePresence>
+      {/* The phone menu stays mounted off-screen, so opening it is a pure slide with nothing to build or lay out. */}
+      <motion.div
+        initial={false}
+        animate={{ opacity: drawer ? 1 : 0 }}
+        transition={{ duration: 0.15 }}
+        className={cn("fixed inset-0 z-40 bg-stone-950/40 md:hidden", !drawer && "pointer-events-none")}
+        onClick={() => setDrawer(false)}
+      />
+      {/* Opens on a spring, closes fast: after a tap on a page the new page should show at once. */}
+      <motion.aside
+        initial={false}
+        animate={{ x: drawer ? 0 : "-110%" }}
+        transition={drawer ? { type: "spring", stiffness: 380, damping: 36 } : { duration: 0.15, ease: "easeIn" }}
+        inert={!drawer}
+        aria-hidden={!drawer}
+        className="fixed inset-y-0 left-0 z-50 flex w-72 bg-stone-50 shadow-2xl will-change-transform dark:bg-neutral-950 md:hidden"
+      >
+        <Sidebar />
+        <button
+          onClick={() => setDrawer(false)}
+          aria-label={t("common.close")}
+          className="absolute right-3 top-4 rounded-lg p-1.5 text-stone-500 hover:bg-white dark:hover:bg-neutral-800"
+        >
+          <X size={18} />
+        </button>
+      </motion.aside>
 
       <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-stone-200/70 bg-stone-50/85 px-4 py-3 backdrop-blur-md dark:border-neutral-800 dark:bg-neutral-950/85 md:hidden">
         <button onClick={() => setDrawer(true)} aria-label={t("nav.menu")} className="rounded-lg p-1.5 hover:bg-white dark:hover:bg-neutral-800">

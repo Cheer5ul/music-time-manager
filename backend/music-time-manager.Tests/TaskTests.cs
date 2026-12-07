@@ -145,4 +145,62 @@ public class TaskTests(ApiFactory factory)
         Assert.Contains("\"kind\":\"created\"", data);
         Assert.Contains(groupId.ToString(), data);
     }
+
+    private record WithReminders(Guid Id, int[]? ReminderMinutes);
+
+    [Fact]
+    public async Task Reminders_are_saved_normalized_and_can_be_changed_or_turned_off()
+    {
+        var client = await factory.CreateApprovedClient();
+        var g = $"/groups/{await client.CreateGroup()}";
+
+        var create = await client.PostAsJsonAsync($"{g}/tasks",
+            new { title = "Mix", dueDate = DateTime.UtcNow.AddDays(3), reminderMinutes = new[] { 10, 1440, 30, 10 } });
+        Assert.Equal(HttpStatusCode.OK, create.StatusCode);
+        var task = (await client.GetFromJsonAsync<List<WithReminders>>($"{g}/tasks"))!.Single();
+        // Duplicates dropped, earliest reminder first.
+        Assert.Equal(new[] { 1440, 30, 10 }, task.ReminderMinutes);
+        Assert.Equal(new[] { 1440, 30, 10 }, (await client.GetFromJsonAsync<WithReminders>($"{g}/tasks/{task.Id}"))!.ReminderMinutes);
+
+        // Other edits leave the reminders alone.
+        await client.PatchAsJsonAsync($"{g}/tasks/{task.Id}", new { title = "Mix v2" });
+        Assert.Equal(new[] { 1440, 30, 10 }, (await client.GetFromJsonAsync<WithReminders>($"{g}/tasks/{task.Id}"))!.ReminderMinutes);
+
+        var change = await client.PatchAsJsonAsync($"{g}/tasks/{task.Id}", new { reminderMinutes = new[] { 60 } });
+        Assert.Equal(HttpStatusCode.OK, change.StatusCode);
+        Assert.Equal(new[] { 60 }, (await client.GetFromJsonAsync<WithReminders>($"{g}/tasks/{task.Id}"))!.ReminderMinutes);
+
+        await client.PatchAsJsonAsync($"{g}/tasks/{task.Id}", new { reminderMinutes = Array.Empty<int>() });
+        Assert.Empty((await client.GetFromJsonAsync<WithReminders>($"{g}/tasks/{task.Id}"))!.ReminderMinutes!);
+    }
+
+    [Fact]
+    public async Task Task_without_reminders_leaves_them_to_the_app_default()
+    {
+        var client = await factory.CreateApprovedClient();
+        var g = $"/groups/{await client.CreateGroup()}";
+
+        await client.PostAsJsonAsync($"{g}/tasks", new { title = "Mix", dueDate = DateTime.UtcNow.AddDays(3) });
+
+        Assert.Null((await client.GetFromJsonAsync<List<WithReminders>>($"{g}/tasks"))!.Single().ReminderMinutes);
+    }
+
+    [Theory]
+    [InlineData(new[] { -5 })]
+    [InlineData(new[] { 40321 })]
+    [InlineData(new[] { 1, 2, 3, 4, 5, 6 })]
+    public async Task Invalid_reminders_are_rejected(int[] reminderMinutes)
+    {
+        var client = await factory.CreateApprovedClient();
+        var g = $"/groups/{await client.CreateGroup()}";
+
+        var create = await client.PostAsJsonAsync($"{g}/tasks",
+            new { title = "Mix", dueDate = DateTime.UtcNow.AddDays(3), reminderMinutes });
+        Assert.Equal(HttpStatusCode.BadRequest, create.StatusCode);
+
+        await client.PostAsJsonAsync($"{g}/tasks", new { title = "Mix", dueDate = DateTime.UtcNow.AddDays(3) });
+        var id = (await client.GetFromJsonAsync<List<WithReminders>>($"{g}/tasks"))!.Single().Id;
+        var update = await client.PatchAsJsonAsync($"{g}/tasks/{id}", new { reminderMinutes });
+        Assert.Equal(HttpStatusCode.BadRequest, update.StatusCode);
+    }
 }

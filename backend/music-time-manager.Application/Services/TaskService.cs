@@ -66,7 +66,8 @@ public class TaskService : ITaskService
     }
 
     public async Task<Result> CreateTask(Guid groupId, string title, DateTime dueDate,
-        Guid createdBy, string? description, int? durationMinutes = null, CancellationToken ct = default)
+        Guid createdBy, string? description, int? durationMinutes = null, int[]? reminderMinutes = null,
+        CancellationToken ct = default)
     {
         var doesUserExist = await _userRepository.GetById(createdBy, ct);
         if(doesUserExist is null) return Result.Failures([UserErrors.DoesNotExist(createdBy)]);
@@ -78,7 +79,8 @@ public class TaskService : ITaskService
             new List<Subtask>(),
             description,
             null,
-            durationMinutes);
+            durationMinutes,
+            reminderMinutes: reminderMinutes);
 
         if(task.IsFailure) return Result.Failures(task.Errors);
 
@@ -177,6 +179,19 @@ public class TaskService : ITaskService
         return Result.Success;
     }
 
+    public async Task<Result> UpdateTaskReminders(
+        Guid groupId, Guid id, int[] reminderMinutes, CancellationToken ct = default)
+    {
+        var doesTaskExist = await _taskRepository.DoesTaskExist(groupId, id, ct);
+        if(!doesTaskExist) return Result.Failures([TaskErrors.DoesNotExist(id)]);
+
+        var result = Task.UpdateReminders(reminderMinutes);
+        if(result.IsFailure) return Result.Failures(result.Errors);
+
+        await _taskRepository.UpdateTaskReminders(id, Task.NormalizeReminders(reminderMinutes)!, ct);
+        return Result.Success;
+    }
+
     public async Task<Result> RecreateTask(Guid groupId, Guid taskId,
         DateTime newDueDate,
         string? newTitle,
@@ -198,7 +213,8 @@ public class TaskService : ITaskService
             description: newDescription ?? originalTask.Description,
             recreatedFromTaskId: taskId,
             durationMinutes: originalTask.DurationMinutes,
-            recreatedFromTitle: originalTask.Title);
+            recreatedFromTitle: originalTask.Title,
+            reminderMinutes: originalTask.ReminderMinutes);
 
         if(newTask.IsFailure) return Result.Failures(newTask.Errors);
 

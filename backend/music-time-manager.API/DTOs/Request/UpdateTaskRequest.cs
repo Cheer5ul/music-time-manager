@@ -5,4 +5,6 @@ public record UpdateTaskRequest(
     string? Description,
     DateTime? DueDate,
     // 0 removes the duration; null leaves it unchanged.
-    int? DurationMinutes = null);
+    int? DurationMinutes = null,
+    // Null leaves the reminders unchanged; an empty list turns them off.
+    int[]? ReminderMinutes = null);

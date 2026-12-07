@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { toast } from "sonner";
 import axios from "axios";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, BellOff, Camera, Check, KeyRound, Moon, Palette, Send, Sun, Trash2, UserRound } from "lucide-react";
+import { AlarmClock, Bell, BellOff, Camera, Check, KeyRound, Moon, Palette, Send, Sun, Trash2, UserRound } from "lucide-react";
 import { Avatar, Button, Card, Input, PasswordInput, useDarkMode } from "./components";
 import { apiClient, getApiErrorMessage } from "./api/client";
 import {
@@ -17,6 +17,16 @@ import {
 } from "./api/hooks";
 import { setAppLanguage } from "./i18n";
 import { cn, pageMotion } from "./lib";
+import { LocalNotifications } from "@capacitor/local-notifications";
+import {
+  REMINDER_CHOICES,
+  exactAlarmsAllowed,
+  isNativeApp,
+  leadTimeLabel,
+  openExactAlarmSettings,
+  setReminderMinutes,
+  useReminderMinutes,
+} from "./reminders";
 
 function Section({ icon, title, text, children }: { icon: ReactNode; title: string; text?: string; children: ReactNode }) {
   return (
@@ -193,6 +203,48 @@ function AppearanceSection() {
   );
 }
 
+/** Only in the mobile app: the phone schedules the reminders itself. */
+function RemindersSection() {
+  const { t } = useTranslation();
+  const minutes = useReminderMinutes();
+  // Rechecked on every visit: the user may have changed these in phone settings meanwhile.
+  const status = useQuery({
+    queryKey: ["reminders", "permissions"],
+    queryFn: async () => ({
+      blocked: (await LocalNotifications.checkPermissions()).display === "denied",
+      exact: await exactAlarmsAllowed(),
+    }),
+    staleTime: 0,
+  });
+  const chip = (active: boolean) =>
+    cn(
+      "rounded-xl border px-3 py-2 text-sm font-medium transition",
+      active ? "border-stone-900 bg-stone-100 text-stone-900 dark:bg-neutral-800 dark:text-neutral-100" : "border-stone-200 hover:border-stone-300 dark:border-neutral-700",
+    );
+  return (
+    <Section icon={<AlarmClock size={18} />} title={t("reminders.title")} text={t("reminders.text")}>
+      <p className="mb-2 text-sm font-medium">{t("reminders.leadTime")}</p>
+      <div className="flex flex-wrap gap-2">
+        {REMINDER_CHOICES.map((choice) => (
+          <button key={choice} className={chip(minutes === choice)} onClick={() => void setReminderMinutes(choice)}>
+            {choice === 0 ? t("reminders.off") : leadTimeLabel(choice)}
+          </button>
+        ))}
+      </div>
+      {status.data?.blocked && <p className="mt-4 text-sm text-red-600 dark:text-red-400">{t("reminders.blocked")}</p>}
+      {status.data && !status.data.blocked && !status.data.exact && (
+        <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-700/60 dark:bg-amber-950/30">
+          <p className="font-medium">{t("reminders.exactTitle")}</p>
+          <p className="mt-1 text-stone-600 dark:text-neutral-400">{t("reminders.exactText")}</p>
+          <Button variant="secondary" className="mt-3" onClick={() => void openExactAlarmSettings().then(() => status.refetch())}>
+            {t("reminders.exactAllow")}
+          </Button>
+        </div>
+      )}
+    </Section>
+  );
+}
+
 function TelegramSection() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -286,6 +338,7 @@ export function AccountPage() {
       </div>
       <ProfileSection />
       <AppearanceSection />
+      {isNativeApp && <RemindersSection />}
       <TelegramSection />
       <PasswordSection />
     </motion.div>

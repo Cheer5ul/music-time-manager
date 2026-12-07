@@ -15,6 +15,7 @@ export interface CreateTaskRequest {
   description?: string;
   dueDate: string;
   durationMinutes?: number;
+  reminderMinutes?: number[];
 }
 export interface UpdateTaskRequest {
   title?: string;
@@ -22,6 +23,7 @@ export interface UpdateTaskRequest {
   dueDate?: string;
   /** 0 removes the duration. */
   durationMinutes?: number;
+  reminderMinutes?: number[];
 }
 export interface RecreateTaskRequest {
   dueDate: string;

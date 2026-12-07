@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">TrackFlow</string>
+    <string name="title_activity_main">TrackFlow</string>
+    <string name="package_name">app.trackflow.studio</string>
+    <string name="custom_url_scheme">app.trackflow.studio</string>
+</resources>

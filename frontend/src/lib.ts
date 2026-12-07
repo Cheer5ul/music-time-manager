@@ -1,6 +1,10 @@
+import { Capacitor } from "@capacitor/core";
 import i18n from "i18next";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+
+/** A phone or tablet: popups there open without the keyboard, which would resize the screen mid-animation. */
+export const isTouch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 
 export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
 export const pageMotion = {
@@ -45,3 +49,9 @@ export const initials = (name: string) => {
 };
 export const isSameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+/** Latest signed APK, published by .github/workflows/android-apk.yml on every push to main. */
+export const androidApkUrl = "https://github.com/Cheer5ul/music-time-manager/releases/latest/download/trackflow.apk";
+/** The download offer makes no sense inside the app itself or on an iPhone. */
+export const offerAndroidApp =
+  typeof window !== "undefined" && !Capacitor.isNativePlatform() && !/iPhone|iPad|iPod/.test(navigator.userAgent);

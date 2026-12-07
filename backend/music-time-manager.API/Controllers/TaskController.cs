@@ -85,7 +85,8 @@ public class TaskController : ControllerBase
             assigneesResponse,
             subtasksResponse,
             DurationMinutes: result.Value.task.DurationMinutes,
-            RecreatedFromTitle: result.Value.task.RecreatedFromTitle);
+            RecreatedFromTitle: result.Value.task.RecreatedFromTitle,
+            ReminderMinutes: result.Value.task.ReminderMinutes);
         
         return Ok(response);
     }
@@ -106,6 +107,7 @@ public class TaskController : ControllerBase
             createdBy.Value,
             request.Description,
             request.DurationMinutes,
+            request.ReminderMinutes,
             ct);
         
         if(result.IsFailure) return _failureHandler.HandleFailure(result, HttpContext);
@@ -163,6 +165,11 @@ public class TaskController : ControllerBase
         {
             var minutes = request.DurationMinutes == 0 ? null : request.DurationMinutes;
             var result = await _taskService.UpdateTaskDuration(groupId, id, minutes, ct);
+            if(result.IsFailure) return _failureHandler.HandleFailure(result, HttpContext);
+        }
+        if (request.ReminderMinutes is not null)
+        {
+            var result = await _taskService.UpdateTaskReminders(groupId, id, request.ReminderMinutes, ct);
             if(result.IsFailure) return _failureHandler.HandleFailure(result, HttpContext);
         }
         return Ok();

@@ -17,6 +17,18 @@ export function parseTime(raw: string): string | null {
 
 const DURATIONS = [15, 30, 60, 120, 180];
 
+/** Option buttons that fill the row edge to edge, sized by their text; shared by the date, duration and reminder rows. */
+export const optionGrid = "flex flex-wrap gap-1.5";
+export function optionClass(active: boolean) {
+  return cn(
+    "h-8 flex-auto whitespace-nowrap rounded-lg border px-2 text-xs font-medium tabular-nums transition",
+    active
+      ? "border-stone-900 bg-stone-900 text-white dark:border-white dark:bg-white dark:text-stone-900"
+      : "border-stone-200 bg-white text-stone-600 hover:border-stone-300 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-300",
+  );
+}
+export const fieldLabel = "mb-1.5 block text-sm font-medium";
+
 /** 15 -> "15 мин", 60 -> "1 ч", 75 -> "1 ч 15 мин". */
 export function durationLabel(minutes: number, t: (key: string, o?: Record<string, unknown>) => string) {
   const h = Math.floor(minutes / 60);
@@ -94,25 +106,14 @@ export function DueDatePicker({
 
   return (
     <div>
-      <div className="flex flex-wrap gap-1.5">
-        {presets.map(({ label: text, date: d }) => {
-          const active = isSameDay(d, value);
-          return (
-            <button
-              key={text}
-              type="button"
-              onClick={() => preset(d)}
-              className={cn(
-                "rounded-full border px-3 py-1 text-xs font-medium transition",
-                active ? "border-stone-900 bg-stone-900 text-white dark:border-white dark:bg-white dark:text-stone-900" : "border-stone-200 text-stone-600 hover:border-stone-300 dark:border-neutral-700 dark:text-neutral-300",
-              )}
-            >
-              {text}
-            </button>
-          );
-        })}
+      <div className={optionGrid}>
+        {presets.map(({ label: text, date: d }) => (
+          <button key={text} type="button" onClick={() => preset(d)} aria-pressed={isSameDay(d, value)} className={optionClass(isSameDay(d, value))}>
+            {text}
+          </button>
+        ))}
       </div>
-      <div className="mt-2.5 flex gap-2">
+      <div className="mt-2 flex gap-2">
         <button
           type="button"
           onClick={() => setPanel((p) => (p === "date" ? null : "date"))}
@@ -136,26 +137,6 @@ export function DueDatePicker({
           {timeRange(value, duration)}
         </button>}
       </div>
-      {onDurationChange && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label={t("date.duration")}>
-          {[null, ...DURATIONS, ...(duration && !DURATIONS.includes(duration) ? [duration] : [])].map((d) => (
-            <button
-              key={d ?? "none"}
-              type="button"
-              onClick={() => onDurationChange(d)}
-              aria-pressed={(duration ?? null) === d}
-              className={cn(
-                "rounded-full border px-2.5 py-0.5 text-xs transition",
-                (duration ?? null) === d
-                  ? "border-stone-900 bg-stone-900 text-white dark:border-white dark:bg-white dark:text-stone-900"
-                  : "border-stone-200 text-stone-500 hover:border-stone-300 dark:border-neutral-700 dark:text-neutral-400",
-              )}
-            >
-              {d === null ? t("date.noDuration") : durationLabel(d, t)}
-            </button>
-          ))}
-        </div>
-      )}
       <AnimatePresence initial={false}>
         {panel === "time" && (
           <motion.div key="time" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
@@ -208,6 +189,24 @@ export function DueDatePicker({
           </motion.div>
         )}
       </AnimatePresence>
+      {onDurationChange && (
+        <div className="mt-4">
+          <span className={fieldLabel}>{t("date.duration")}</span>
+          <div className={optionGrid} role="group" aria-label={t("date.duration")}>
+            {[null, ...DURATIONS, ...(duration && !DURATIONS.includes(duration) ? [duration] : [])].map((d) => (
+              <button
+                key={d ?? "none"}
+                type="button"
+                onClick={() => onDurationChange(d)}
+                aria-pressed={(duration ?? null) === d}
+                className={optionClass((duration ?? null) === d)}
+              >
+                {d === null ? t("date.noDuration") : durationLabel(d, t)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

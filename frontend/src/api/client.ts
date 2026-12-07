@@ -15,10 +15,35 @@ export const apiClient = axios.create({
   headers: { "X-Requested-With": "XMLHttpRequest" },
 });
 
+let refreshing: Promise<boolean> | null = null;
+
+/** Trades the refresh cookie for a new session. Parallel callers share one request: each refresh token works once. */
+export function refreshSession() {
+  refreshing ??= apiClient
+    .post("/auth/refresh")
+    .then(() => true, () => false)
+    .finally(() => (refreshing = null));
+  return refreshing;
+}
+
+// These answer 401 for a reason a refresh cannot fix.
+const noRefresh = ["/auth/login", "/auth/register", "/auth/refresh", "/auth/logout"];
+const retried = new WeakSet<object>();
+
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     const url = String(error.config?.url ?? "");
+    // The access token lives for hours, the refresh token for weeks: renew quietly and repeat the request once.
+    if (
+      error.response?.status === 401 &&
+      error.config &&
+      !retried.has(error.config) &&
+      !noRefresh.includes(url)
+    ) {
+      retried.add(error.config);
+      if (await refreshSession()) return apiClient(error.config);
+    }
     // The sign-up form shows its own 429 (too many accounts from one network): a "wait N seconds" toast would be wrong.
     if (error.response?.status === 429 && url !== "/auth/register") {
       const retryAfter = Number(error.response.headers?.["retry-after"]);

@@ -69,7 +69,8 @@ public class TaskRepository : ITaskRepository
                     te.Description,
                     te.RecreatedFromTaskId,
                     te.DurationMinutes,
-                    te.RecreatedFromTitle),
+                    te.RecreatedFromTitle,
+                    te.ReminderMinutes),
                 te.TaskAssignees.Select(ta => TaskAssignee.Reconstitute(ta.TaskId, ta.UserId, ta.User.UserName)).ToList(),
                 te.ReleaseId, te.Release?.Title))
             .ToList();
@@ -97,7 +98,7 @@ public class TaskRepository : ITaskRepository
             new TaskWithAssignees(
                 Core.Models.Task.Reconstitute(te.Id, te.Title, te.DueDate, te.CreatedAt, te.Status, te.CreatedBy,
                     te.SubtaskEntities.Select(s => Subtask.Reconstitute(s.Id, s.Title, s.Status, s.TaskId)).ToList(),
-                    te.Description, te.RecreatedFromTaskId, te.DurationMinutes, te.RecreatedFromTitle),
+                    te.Description, te.RecreatedFromTaskId, te.DurationMinutes, te.RecreatedFromTitle, te.ReminderMinutes),
                 te.TaskAssignees.Select(ta => TaskAssignee.Reconstitute(ta.TaskId, ta.UserId, ta.User.UserName)).ToList(),
                 te.ReleaseId, te.Release?.Title),
             te.GroupId!.Value,
@@ -148,7 +149,8 @@ public class TaskRepository : ITaskRepository
             taskEntity.Description,
             taskEntity.RecreatedFromTaskId,
             taskEntity.DurationMinutes,
-            taskEntity.RecreatedFromTitle);
+            taskEntity.RecreatedFromTitle,
+            taskEntity.ReminderMinutes);
 
         return (task, taskAssignees);
     }
@@ -203,6 +205,7 @@ public class TaskRepository : ITaskRepository
             Description = task.Description,
             DueDate = task.DueDate,
             DurationMinutes = task.DurationMinutes,
+            ReminderMinutes = task.ReminderMinutes,
             CreatedAt = task.CreatedAt,
             CreatedBy = task.CreatedBy,
             GroupId = groupId,
@@ -310,6 +313,12 @@ public class TaskRepository : ITaskRepository
                 ct);
     }
 
+    public async Task UpdateTaskReminders(Guid taskId, int[] reminderMinutes, CancellationToken ct = default)
+    {
+        await _dbContext.Tasks.Where(t => t.Id == taskId)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.ReminderMinutes, reminderMinutes), ct);
+    }
+
     public async Task UpdateSubtaskTitle(Guid subtaskId, string title, CancellationToken ct = default)
     {
         await _dbContext.Subtasks.Where(st => st.Id == subtaskId)
@@ -350,6 +359,7 @@ public class TaskRepository : ITaskRepository
                 Description = task.Description,
                 DueDate = task.DueDate,
                 DurationMinutes = task.DurationMinutes,
+                ReminderMinutes = task.ReminderMinutes,
                 CreatedAt = task.CreatedAt,
                 Status = task.Status,
                 CreatedBy = task.CreatedBy,

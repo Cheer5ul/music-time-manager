@@ -23,4 +23,10 @@ public interface IUserRepository
     Task<(byte[] Data, string ContentType)?> GetAvatar(Guid userId, CancellationToken ct);
     /// <summary>Makes the user a site admin and approves them. False unless exactly one user has this name.</summary>
     Task<bool> PromoteToSiteAdmin(string username, CancellationToken ct);
+    Task AddRefreshToken(Guid userId, string tokenHash, DateTime expiresAt, CancellationToken ct);
+    /// <summary>Deletes the token (one use only) and returns its user, or null if it is unknown or expired.</summary>
+    Task<Guid?> UseRefreshToken(string tokenHash, CancellationToken ct);
+    Task RevokeRefreshToken(string tokenHash, CancellationToken ct);
+    /// <summary>Signs the user out on every device.</summary>
+    Task RevokeRefreshTokens(Guid userId, CancellationToken ct);
 }

@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
+using music_time_manager.Infrastructure.Options;
 using music_time_manager.API.Authorization;
 using music_time_manager.API.DTOs;
 using music_time_manager.API.Extensions;
@@ -130,7 +132,7 @@ public class UserController : ControllerBase
     [HttpPatch("{id:guid}/password")]
     [EnableRateLimiting("per-user")]
     public async Task<ActionResult> UpdatePassword(Guid id, [FromBody] UpdatePasswordRequest request,
-        CancellationToken ct)
+        [FromServices] IOptions<JwtOptions> jwtOptions, CancellationToken ct)
     {
         var userId = User.GetUserId();
         if (userId is null) return Unauthorized();
@@ -139,6 +141,9 @@ public class UserController : ControllerBase
             request.NewPassword, ct);
         if (result.IsFailure) return _failureHandler.HandleFailure(result, HttpContext);
 
+        // A new password signs out every other device; this one gets fresh tokens.
+        var tokens = await _userService.RestartSessions(userId.Value, ct);
+        if (tokens is not null) AuthCookies.Write(Response, tokens, jwtOptions.Value.ExpiresHours);
         return Ok();
     }
 }
