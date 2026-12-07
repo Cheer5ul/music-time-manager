@@ -1,8 +1,11 @@
 package app.trackflow.studio;
 
 import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import androidx.core.content.FileProvider;
+import androidx.core.content.pm.PackageInfoCompat;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -23,18 +26,24 @@ import java.net.URL;
 @CapacitorPlugin(name = "AppUpdate")
 public class AppUpdatePlugin extends Plugin {
 
-    /** { url } → downloads with "progress" events ({ percent }), then opens the installer. */
+    private static final String RELEASE_URL =
+        "https://github.com/Cheer5ul/music-time-manager/releases/download/android-v%d/trackflow.apk";
+
+    /** { build } → downloads that release with "progress" events ({ percent }), checks it, then opens the installer. */
     @PluginMethod
     public void install(PluginCall call) {
-        String url = call.getString("url");
-        if (url == null || !url.startsWith("https://")) {
-            call.reject("Bad update URL");
+        Integer build = call.getInt("build");
+        if (build == null || build <= 0) {
+            call.reject("Bad build number");
             return;
         }
+        // Only our own release URL: the page cannot point the installer at another file.
+        String url = String.format(java.util.Locale.ROOT, RELEASE_URL, build);
         new Thread(() -> {
             File apk = new File(getContext().getCacheDir(), "update.apk");
             try {
                 download(url, apk);
+                checkIsNewerSelf(apk);
                 Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", apk);
                 Intent intent = new Intent(Intent.ACTION_VIEW)
                     .setDataAndType(uri, "application/vnd.android.package-archive")
@@ -46,6 +55,17 @@ public class AppUpdatePlugin extends Plugin {
                 call.reject("Update download failed", e);
             }
         }).start();
+    }
+
+    /** Same app and a higher version; the installer itself refuses a different signing key for the same package. */
+    private void checkIsNewerSelf(File apk) throws Exception {
+        PackageManager pm = getContext().getPackageManager();
+        PackageInfo update = pm.getPackageArchiveInfo(apk.getPath(), 0);
+        PackageInfo installed = pm.getPackageInfo(getContext().getPackageName(), 0);
+        if (update == null || !getContext().getPackageName().equals(update.packageName)
+            || PackageInfoCompat.getLongVersionCode(update) <= PackageInfoCompat.getLongVersionCode(installed)) {
+            throw new Exception("Not a newer TrackFlow APK");
+        }
     }
 
     private void download(String url, File target) throws Exception {

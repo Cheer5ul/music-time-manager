@@ -16,7 +16,7 @@ const CHECK_EVERY = 60 * 60 * 1000;
 
 /** Native side: frontend/android/app/src/main/java/app/trackflow/studio/AppUpdatePlugin.java. */
 const AppUpdate = registerPlugin<{
-  install(options: { url: string }): Promise<void>;
+  install(options: { build: number }): Promise<void>;
   addListener(event: "progress", listener: (event: { percent: number }) => void): Promise<{ remove(): Promise<void> }>;
 }>("AppUpdate");
 
@@ -59,7 +59,7 @@ export function UpdateBanner() {
     setPercent(0);
     const listener = await AppUpdate.addListener("progress", (event) => setPercent(event.percent));
     try {
-      await AppUpdate.install({ url: `https://github.com/${REPO}/releases/download/android-v${available}/trackflow.apk` });
+      await AppUpdate.install({ build: available });
     } catch {
       setFailed(true);
     } finally {
