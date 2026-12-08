@@ -9,8 +9,9 @@ using music_time_manager.Core.Models;
 
 namespace music_time_manager.API.Controllers;
 
-public record BeatDetailsRequest(string Title, int? Bpm, string? Key);
+public record BeatDetailsRequest(string Title, int? Bpm, string? Key, string? Comment = null, bool Rework = false);
 public record ShareBeatRequest(string? Text);
+public record BeatCommentRequest(string? Text);
 
 /// <summary>Free beats of a project: upload, listen, take one for a track, share it to the feed.</summary>
 [ApiController]
@@ -42,7 +43,8 @@ public class BeatsController(IBeatService beats, IFailureHandler failureHandler)
     [HttpPatch("{beatId:guid}")]
     public async Task<ActionResult> Update(Guid groupId, Guid beatId, [FromBody] BeatDetailsRequest request,
         CancellationToken ct) =>
-        Respond(await beats.UpdateBeat(groupId, beatId, request.Title, request.Bpm, request.Key, ct));
+        Respond(await beats.UpdateBeat(groupId, beatId, request.Title, request.Bpm, request.Key, request.Comment,
+            request.Rework, ct));
 
     [HttpDelete("{beatId:guid}")]
     public async Task<ActionResult> Delete(Guid groupId, Guid beatId, CancellationToken ct) =>
@@ -74,6 +76,26 @@ public class BeatsController(IBeatService beats, IFailureHandler failureHandler)
         if (User.GetUserId() is not { } userId) return Unauthorized();
         var result = await beats.ShareToFeed(groupId, beatId, request.Text, userId, ct);
         return result.IsFailure ? failureHandler.HandleFailure(result, HttpContext) : Ok(new CreatedResponse(result.Value));
+    }
+
+    [HttpGet("{beatId:guid}/comments")]
+    public async Task<ActionResult<List<BeatComment>>> GetComments(Guid groupId, Guid beatId, CancellationToken ct) =>
+        Respond(await beats.GetComments(groupId, beatId, ct));
+
+    [HttpPost("{beatId:guid}/comments")]
+    public async Task<ActionResult<CreatedResponse>> AddComment(Guid groupId, Guid beatId,
+        [FromBody] BeatCommentRequest request, CancellationToken ct)
+    {
+        if (User.GetUserId() is not { } userId) return Unauthorized();
+        var result = await beats.AddComment(groupId, beatId, request.Text, userId, ct);
+        return result.IsFailure ? failureHandler.HandleFailure(result, HttpContext) : Ok(new CreatedResponse(result.Value));
+    }
+
+    [HttpDelete("{beatId:guid}/comments/{commentId:guid}")]
+    public async Task<ActionResult> DeleteComment(Guid groupId, Guid beatId, Guid commentId, CancellationToken ct)
+    {
+        if (User.GetUserId() is not { } userId) return Unauthorized();
+        return Respond(await beats.DeleteComment(groupId, beatId, commentId, userId, ct));
     }
 
     private ActionResult Respond(Core.Result.Result result) =>

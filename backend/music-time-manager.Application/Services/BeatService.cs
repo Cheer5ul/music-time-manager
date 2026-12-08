@@ -12,12 +12,16 @@ public interface IBeatService
     Task<ResultT<List<Beat>>> GetBeats(Guid groupId, CancellationToken ct);
     Task<ResultT<BeatTicket>> AddBeat(Guid groupId, BeatUpload upload, Guid userId, CancellationToken ct);
     Task<Result> CompleteUpload(Guid groupId, Guid beatId, double durationSeconds, float[]? peaks, CancellationToken ct);
-    Task<Result> UpdateBeat(Guid groupId, Guid beatId, string title, int? bpm, string? key, CancellationToken ct);
+    Task<Result> UpdateBeat(Guid groupId, Guid beatId, string title, int? bpm, string? key, string? comment,
+        bool rework, CancellationToken ct);
     Task<Result> Take(Guid groupId, Guid beatId, Guid userId, CancellationToken ct);
     Task<Result> Free(Guid groupId, Guid beatId, Guid userId, CancellationToken ct);
     Task<Result> DeleteBeat(Guid groupId, Guid beatId, CancellationToken ct);
     Task<ResultT<PlaybackInfo>> GetPlayback(Guid groupId, Guid beatId, CancellationToken ct);
     Task<ResultT<Guid>> ShareToFeed(Guid groupId, Guid beatId, string? text, Guid userId, CancellationToken ct);
+    Task<ResultT<List<BeatComment>>> GetComments(Guid groupId, Guid beatId, CancellationToken ct);
+    Task<ResultT<Guid>> AddComment(Guid groupId, Guid beatId, string? text, Guid userId, CancellationToken ct);
+    Task<Result> DeleteComment(Guid groupId, Guid beatId, Guid commentId, Guid userId, CancellationToken ct);
 }
 
 /// <remarks>
@@ -36,8 +40,9 @@ public class BeatService(IBeatRepository beats, IFeedRepository feed, IAudioStor
     public async Task<ResultT<BeatTicket>> AddBeat(Guid groupId, BeatUpload upload, Guid userId, CancellationToken ct)
     {
         if (!storage.IsConfigured) return ResultT<BeatTicket>.Failures([TrackErrors.StorageNotConfigured()]);
-        var key = string.IsNullOrWhiteSpace(upload.Key) ? null : upload.Key.Trim();
-        if (BeatRules.CheckDetails(upload.Title, upload.Bpm, key) is { } invalid)
+        var key = BeatRules.Optional(upload.Key);
+        var comment = BeatRules.Optional(upload.Comment);
+        if (BeatRules.CheckDetails(upload.Title, upload.Bpm, key, comment) is { } invalid)
             return ResultT<BeatTicket>.Failures([invalid]);
         if (BeatRules.CheckFile(upload.FileName, upload.ContentType, upload.SizeBytes) is { } badFile)
             return ResultT<BeatTicket>.Failures([badFile]);
@@ -53,7 +58,7 @@ public class BeatService(IBeatRepository beats, IFeedRepository feed, IAudioStor
         var contentType = upload.ContentType.ToLowerInvariant();
         var objectKey = StorageKeys.Beat(groupId, beatId, fileName);
         await beats.AddPending(groupId, beatId,
-            upload with { Title = upload.Title.Trim(), Key = key, FileName = fileName, ContentType = contentType },
+            upload with { Title = upload.Title.Trim(), Key = key, Comment = comment, FileName = fileName, ContentType = contentType },
             objectKey, userId, ct);
         var url = await storage.GetUploadUrl(objectKey, contentType, upload.SizeBytes, upload.ContentMd5,
             UploadUrlLifetime);
@@ -95,11 +100,12 @@ public class BeatService(IBeatRepository beats, IFeedRepository feed, IAudioStor
     }
 
     public async Task<Result> UpdateBeat(Guid groupId, Guid beatId, string title, int? bpm, string? key,
-        CancellationToken ct)
+        string? comment, bool rework, CancellationToken ct)
     {
-        key = string.IsNullOrWhiteSpace(key) ? null : key.Trim();
-        if (BeatRules.CheckDetails(title, bpm, key) is { } error) return Result.Failures([error]);
-        return await beats.Update(groupId, beatId, title.Trim(), bpm, key, ct)
+        key = BeatRules.Optional(key);
+        comment = BeatRules.Optional(comment);
+        if (BeatRules.CheckDetails(title, bpm, key, comment) is { } error) return Result.Failures([error]);
+        return await beats.Update(groupId, beatId, title.Trim(), bpm, key, comment, rework, ct)
             ? Result.Success
             : Result.Failures([BeatErrors.NotFound(beatId)]);
     }
@@ -164,5 +170,34 @@ public class BeatService(IBeatRepository beats, IFeedRepository feed, IAudioStor
             beat.DurationSeconds, BeatRules.FeedPeaks(beat.Peaks ?? []), beat.FileName);
         await feed.CreatePost(postId, userId, text?.Trim() ?? "", [media], publish: true, ct);
         return ResultT<Guid>.Success(postId);
+    }
+
+    public async Task<ResultT<List<BeatComment>>> GetComments(Guid groupId, Guid beatId, CancellationToken ct) =>
+        await beats.GetFile(groupId, beatId, ct) is { Ready: true }
+            ? ResultT<List<BeatComment>>.Success(await beats.GetComments(groupId, beatId, ct))
+            : ResultT<List<BeatComment>>.Failures([BeatErrors.NotFound(beatId)]);
+
+    public async Task<ResultT<Guid>> AddComment(Guid groupId, Guid beatId, string? text, Guid userId,
+        CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(text) || text.Trim().Length > BeatRules.MAX_DISCUSSION_LENGTH)
+            return ResultT<Guid>.Failures([BeatErrors.InvalidMessage(BeatRules.MAX_DISCUSSION_LENGTH)]);
+        if (await beats.GetFile(groupId, beatId, ct) is not { Ready: true })
+            return ResultT<Guid>.Failures([BeatErrors.NotFound(beatId)]);
+        var id = Guid.NewGuid();
+        await beats.AddComment(id, beatId, userId, text.Trim(), ct);
+        return ResultT<Guid>.Success(id);
+    }
+
+    /// <summary>The comment's author may delete it, and so may the beat's uploader: it is their beat's page.</summary>
+    public async Task<Result> DeleteComment(Guid groupId, Guid beatId, Guid commentId, Guid userId,
+        CancellationToken ct)
+    {
+        var comment = await beats.GetComment(groupId, beatId, commentId, ct);
+        if (comment is null) return Result.Failures([BeatErrors.MessageNotFound(commentId)]);
+        if (comment.AuthorId != userId && (await beats.GetFile(groupId, beatId, ct))?.UploadedBy != userId)
+            return Result.Failures([BeatErrors.NotMessageAuthor()]);
+        await beats.DeleteComment(commentId, ct);
+        return Result.Success;
     }
 }

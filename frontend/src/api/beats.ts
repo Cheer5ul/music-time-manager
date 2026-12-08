@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "./client";
 import { useGroupId } from "./hooks";
 import { UploadError, type UploadStage, analyse, audioType, encodeMp3, keepAsIs, md5Base64, mp3Name } from "./tracks";
-import type { Beat, Playback } from "../types";
+import type { Beat, BeatComment, Playback } from "../types";
 
 const beatsKey = (g: string) => ["groups", g, "beats"] as const;
 const base = (g: string) => `/groups/${g}/beats`;
@@ -49,7 +49,7 @@ function useBeatMutation<T, R>(fn: (url: string, body: T) => Promise<R>) {
   });
 }
 
-export type BeatDetails = { title: string; bpm: number | null; key: string | null };
+export type BeatDetails = { title: string; bpm: number | null; key: string | null; comment: string | null; rework: boolean };
 
 export const useUpdateBeatMutation = () =>
   useBeatMutation((url, { id, ...body }: BeatDetails & { id: string }) => apiClient.patch(`${url}/${id}`, body));
@@ -69,6 +69,23 @@ export function useShareBeatMutation() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["feed"] }),
   });
 }
+
+/** Under the beats key: posting refreshes the list's counters, and live project events refresh the thread. */
+const commentsKey = (g: string, beatId: string) => [...beatsKey(g), beatId, "comments"] as const;
+
+export const useBeatCommentsQuery = (beatId: string) => {
+  const g = useGroupId();
+  return useQuery({
+    queryKey: commentsKey(g, beatId),
+    queryFn: async () => (await apiClient.get<BeatComment[]>(`${base(g)}/${beatId}/comments`)).data,
+  });
+};
+
+export const useAddBeatCommentMutation = (beatId: string) =>
+  useBeatMutation((url, text: string) => apiClient.post(`${url}/${beatId}/comments`, { text }));
+
+export const useDeleteBeatCommentMutation = (beatId: string) =>
+  useBeatMutation((url, commentId: string) => apiClient.delete(`${url}/${beatId}/comments/${commentId}`));
 
 /** Reads the file, compresses it unless it already is a sane MP3/M4A, uploads it straight to storage, confirms it. */
 export function useUploadBeatMutation() {

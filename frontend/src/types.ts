@@ -177,6 +177,9 @@ export interface Beat {
   bpm?: number | null;
   /** One spelling per key: C, C#, … B, minor with "m" (Am, F#m). */
   key?: string | null;
+  comment?: string | null;
+  /** Someone else's beat uploaded to be remade; false: the uploader's own, free to use. */
+  rework: boolean;
   fileName: string;
   sizeBytes: number;
   durationSeconds: number;
@@ -186,7 +189,12 @@ export interface Beat {
   takenBy?: string | null;
   takenByName?: string | null;
   takenAt?: string | null;
+  /** Messages in the beat's discussion. */
+  comments: number;
 }
+
+/** A message in a beat's discussion: same shape as a feed comment. */
+export type BeatComment = FeedComment;
 
 export interface UserStats {
   completedTasks: number;

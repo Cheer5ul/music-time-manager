@@ -9,6 +9,7 @@ import {
   Download,
   Hand,
   Loader2,
+  MessageCircle,
   MoreHorizontal,
   Pencil,
   Play,
@@ -28,6 +29,9 @@ import { ACCEPT, UploadError, type UploadStage } from "./api/tracks";
 import {
   type BeatDetails,
   MAX_BPM,
+  useAddBeatCommentMutation,
+  useBeatCommentsQuery,
+  useDeleteBeatCommentMutation,
   MIN_BPM,
   NOTES,
   useBeatPlaybackQuery,
@@ -39,7 +43,7 @@ import {
   useUpdateBeatMutation,
   useUploadBeatMutation,
 } from "./api/beats";
-import { AudioPlayer } from "./feed-page";
+import { AudioPlayer, CommentThread } from "./feed-page";
 import { cn, isTouch, pageMotion } from "./lib";
 import type { Beat } from "./types";
 
@@ -81,7 +85,7 @@ export function BeatsPage() {
     return (beats.data ?? []).filter(
       (b) =>
         (status === "all" || (status === "free") === !b.takenBy) &&
-        (!q || [b.title, b.uploadedByName, b.fileName].some((s) => s.toLowerCase().includes(q))) &&
+        (!q || [b.title, b.uploadedByName, b.fileName, b.comment ?? ""].some((s) => s.toLowerCase().includes(q))) &&
         (!key || b.key === key) &&
         (!(bpmFrom || bpmTo) || (b.bpm != null && b.bpm >= from && b.bpm <= to)),
     );
@@ -180,7 +184,7 @@ export function BeatsPage() {
               {filtered ? t("beats.nothingFound") : status === "free" ? t("beats.noneFree") : t("beats.noneTaken")}
             </div>
           ) : (
-            <Card className="divide-y divide-stone-100 dark:divide-neutral-800">
+            <div className="space-y-2.5">
               {shown.map((b) => (
                 <BeatRow
                   key={b.id}
@@ -191,7 +195,7 @@ export function BeatsPage() {
                   onShare={() => setSharing(b)}
                 />
               ))}
-            </Card>
+            </div>
           )}
         </>
       )}
@@ -215,9 +219,13 @@ function BeatRow({ beat, open, onPlay, onEdit, onShare }: { beat: Beat; open: bo
   const remove = useDeleteBeatMutation();
   const fetchPlayback = useFetchBeatPlayback();
   const playback = useBeatPlaybackQuery(open ? beat.id : undefined);
+  const [talk, setTalk] = useState(false);
   const mine = !!me && beat.takenBy === me.id;
   const canFree = !!me && !!beat.takenBy && (mine || beat.uploadedBy === me.id);
-  const meta = [beat.bpm && `${beat.bpm} BPM`, beat.key, clock(beat.durationSeconds), beat.uploadedByName].filter(Boolean).join(" · ");
+  // Own beat: the uploader is the author, named next to the title. Rework: they only brought it, so say so here.
+  const meta = [beat.bpm && `${beat.bpm} BPM`, beat.key, clock(beat.durationSeconds), beat.rework && t("beats.uploadedBy", { name: beat.uploadedByName })]
+    .filter(Boolean)
+    .join(" · ");
 
   const takeIt = () =>
     take.mutate(
@@ -271,7 +279,7 @@ function BeatRow({ beat, open, onPlay, onEdit, onShare }: { beat: Beat; open: bo
   };
 
   return (
-    <div className="px-3 py-3 first:rounded-t-xl last:rounded-b-xl sm:px-4">
+    <Card className="px-3 py-3 shadow-sm sm:px-4">
       <div className="flex items-center gap-3">
         <button
           onClick={onPlay}
@@ -287,8 +295,28 @@ function BeatRow({ beat, open, onPlay, onEdit, onShare }: { beat: Beat; open: bo
           {open ? <ChevronUp size={18} /> : <Play size={16} className="ml-0.5 fill-current" />}
         </button>
         <div className="min-w-0 flex-1">
-          <p className="truncate font-medium">{beat.title}</p>
+          <p className="flex min-w-0 items-baseline gap-1.5">
+            <span className="truncate font-medium">{beat.title}</span>
+            {beat.rework ? (
+              <span className="shrink-0 text-sm font-medium text-orange-600 dark:text-orange-400">({t("beats.forRework")})</span>
+            ) : (
+              <span className="min-w-0 shrink truncate text-sm text-stone-500 dark:text-neutral-400">({t("beats.byAuthor", { name: beat.uploadedByName })})</span>
+            )}
+          </p>
           <p className="truncate text-sm text-stone-500 dark:text-neutral-400">{meta}</p>
+          {beat.comment && <p className="mt-1 line-clamp-2 whitespace-pre-line break-words text-sm text-stone-700 dark:text-neutral-300">{beat.comment}</p>}
+          <button
+            type="button"
+            onClick={() => setTalk(!talk)}
+            aria-expanded={talk}
+            className={cn(
+              "-ml-1.5 mt-1 inline-flex items-center gap-1.5 rounded-lg px-1.5 py-0.5 text-sm transition hover:bg-stone-100 dark:hover:bg-neutral-800",
+              talk ? "text-stone-900 dark:text-neutral-100" : "text-stone-500 dark:text-neutral-400",
+            )}
+          >
+            <MessageCircle size={14} />
+            {beat.comments > 0 ? t("feed.comments", { count: beat.comments }) : t("feed.comment")}
+          </button>
         </div>
         {beat.takenBy ? (
           <span
@@ -335,8 +363,22 @@ function BeatRow({ beat, open, onPlay, onEdit, onShare }: { beat: Beat; open: bo
           )}
         </div>
       )}
-    </div>
+      {talk && (
+        <div className="mt-2 sm:pl-[3.25rem]">
+          <BeatComments beat={beat} />
+        </div>
+      )}
+    </Card>
   );
+}
+
+/** The beat's discussion. Its uploader may clear out any message: it is their beat. */
+function BeatComments({ beat }: { beat: Beat }) {
+  const me = useMeQuery().data;
+  const comments = useBeatCommentsQuery(beat.id);
+  const add = useAddBeatCommentMutation(beat.id);
+  const remove = useDeleteBeatCommentMutation(beat.id);
+  return <CommentThread comments={comments} add={add} remove={remove} canDelete={(c) => !!me && (me.id === c.authorId || me.id === beat.uploadedBy)} />;
 }
 
 function RowMenu({ items }: { items: { icon: ReactNode; label: string; onClick: () => void; danger?: boolean }[] }) {
@@ -385,53 +427,65 @@ function RowMenu({ items }: { items: { icon: ReactNode; label: string; onClick: 
   );
 }
 
-/** Key chooser without a native select: 12 notes and major/minor; tapping the chosen note again clears it. */
-function KeyPicker({ value, onChange }: { value: string | null; onChange: (key: string | null) => void }) {
+/**
+ * Key chooser without a native select: 12 notes and major/minor; tapping the chosen note again clears it.
+ * optional: a "not set" choice comes first and hides the notes, so leaving the key empty is plainly allowed.
+ */
+function KeyPicker({ value, onChange, optional }: { value: string | null; onChange: (key: string | null) => void; optional?: boolean }) {
   const { t } = useTranslation();
   const [minor, setMinor] = useState(value?.endsWith("m") ?? false);
+  const [unset, setUnset] = useState(!!optional && !value);
   useEffect(() => {
     if (value) setMinor(value.endsWith("m"));
-  }, [value]);
+    if (optional) setUnset(!value);
+  }, [value, optional]);
   const note = value?.replace(/m$/, "") ?? null;
   const set = (n: string | null, m = minor) => onChange(n ? `${n}${m ? "m" : ""}` : null);
-  const mode = (m: boolean) =>
-    cn("flex-1 rounded-lg px-3 py-1.5 text-sm transition", minor === m ? "bg-white font-medium shadow-sm dark:bg-neutral-700" : "text-stone-500 dark:text-neutral-400");
+  const segment = (active: boolean) =>
+    cn("flex-1 rounded-lg px-3 py-1.5 text-sm transition", active ? "bg-white font-medium shadow-sm dark:bg-neutral-700" : "text-stone-500 dark:text-neutral-400");
   return (
     <div>
-      <div className="mb-2 flex rounded-xl bg-stone-100 p-1 dark:bg-neutral-800" role="radiogroup" aria-label={t("beats.mode")}>
+      <div className={cn("flex rounded-xl bg-stone-100 p-1 dark:bg-neutral-800", !unset && "mb-2")} role="radiogroup" aria-label={t("beats.mode")}>
+        {optional && (
+          <button type="button" role="radio" aria-checked={unset} onClick={() => (setUnset(true), onChange(null))} className={segment(unset)}>
+            {t("beats.noKey")}
+          </button>
+        )}
         {[false, true].map((m) => (
           <button
             key={String(m)}
             type="button"
             role="radio"
-            aria-checked={minor === m}
-            onClick={() => (setMinor(m), note && set(note, m))}
-            className={mode(m)}
+            aria-checked={!unset && minor === m}
+            onClick={() => (setUnset(false), setMinor(m), note && set(note, m))}
+            className={segment(!unset && minor === m)}
           >
             {m ? t("beats.minor") : t("beats.major")}
           </button>
         ))}
       </div>
-      <div className="grid grid-cols-6 gap-1.5" role="radiogroup" aria-label={t("beats.key")}>
-        {NOTES.map((n) => (
-          <button
-            key={n}
-            type="button"
-            role="radio"
-            aria-checked={note === n}
-            onClick={() => set(note === n ? null : n)}
-            className={cn(
-              "rounded-lg border py-1.5 text-sm tabular-nums transition",
-              note === n
-                ? "border-stone-900 bg-stone-900 text-white dark:border-white dark:bg-white dark:text-stone-900"
-                : "border-stone-200 hover:border-stone-300 dark:border-neutral-700 dark:hover:border-neutral-600",
-            )}
-          >
-            {n}
-            {minor ? "m" : ""}
-          </button>
-        ))}
-      </div>
+      {!unset && (
+        <div className="grid grid-cols-6 gap-1.5" role="radiogroup" aria-label={t("beats.key")}>
+          {NOTES.map((n) => (
+            <button
+              key={n}
+              type="button"
+              role="radio"
+              aria-checked={note === n}
+              onClick={() => set(note === n ? null : n)}
+              className={cn(
+                "rounded-lg border py-1.5 text-sm tabular-nums transition",
+                note === n
+                  ? "border-stone-900 bg-stone-900 text-white dark:border-white dark:bg-white dark:text-stone-900"
+                  : "border-stone-200 hover:border-stone-300 dark:border-neutral-700 dark:hover:border-neutral-600",
+              )}
+            >
+              {n}
+              {minor ? "m" : ""}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -513,7 +567,7 @@ function Dialog({ open, onClose, onSubmit, title, children }: { open: boolean; o
   );
 }
 
-/** New beat (a file was picked) or editing one: title, optional BPM and key. */
+/** New beat (a file was picked) or editing one: whose it is, title, optional BPM, key and comment. */
 function BeatDialog({ file, beat, onClose }: { file: File | null; beat: Beat | null; onClose: () => void }) {
   const { t } = useTranslation();
   const upload = useUploadBeatMutation();
@@ -521,6 +575,9 @@ function BeatDialog({ file, beat, onClose }: { file: File | null; beat: Beat | n
   const [title, setTitle] = useState("");
   const [bpm, setBpm] = useState("");
   const [key, setKey] = useState<string | null>(null);
+  const [comment, setComment] = useState("");
+  // null until chosen: a new upload must say whether it is the uploader's own beat or one to rework.
+  const [rework, setRework] = useState<boolean | null>(null);
   const [touched, setTouched] = useState(false);
   const [stage, setStage] = useState<{ stage: UploadStage; part: number } | null>(null);
   const open = !!file || !!beat;
@@ -530,6 +587,8 @@ function BeatDialog({ file, beat, onClose }: { file: File | null; beat: Beat | n
     setTitle(beat?.title ?? (file ? baseName(file.name) : ""));
     setBpm(beat?.bpm ? String(beat.bpm) : "");
     setKey(beat?.key ?? null);
+    setComment(beat?.comment ?? "");
+    setRework(beat ? beat.rework : null);
     setTouched(false);
   }, [open, file, beat]);
 
@@ -550,8 +609,8 @@ function BeatDialog({ file, beat, onClose }: { file: File | null; beat: Beat | n
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setTouched(true);
-    if (!title.trim() || bpmBad || busy) return;
-    const details: BeatDetails = { title: title.trim(), bpm: bpmValue, key };
+    if (!title.trim() || bpmBad || rework === null || busy) return;
+    const details: BeatDetails = { title: title.trim(), bpm: bpmValue, key, comment: comment.trim() || null, rework };
     if (beat) {
       update.mutate({ id: beat.id, ...details }, { onSuccess: onClose, onError: (err) => toast.error(getApiErrorMessage(err)) });
       return;
@@ -576,6 +635,36 @@ function BeatDialog({ file, beat, onClose }: { file: File | null; beat: Beat | n
           <Upload size={15} className="shrink-0" /> <span className="truncate">{file.name}</span>
         </p>
       )}
+      <div>
+        <span className="mb-1.5 block text-sm text-stone-500 dark:text-neutral-400">{t("beats.whose")}</span>
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t("beats.whose")}>
+          {[false, true].map((r) => (
+            <button
+              key={String(r)}
+              type="button"
+              role="radio"
+              aria-checked={rework === r}
+              onClick={() => setRework(r)}
+              className={cn(
+                "rounded-xl border px-3 py-2.5 text-left transition",
+                rework === r
+                  ? r
+                    ? "border-orange-500 bg-orange-50 dark:border-orange-400 dark:bg-orange-950/40"
+                    : "border-stone-900 bg-stone-50 dark:border-white dark:bg-neutral-800"
+                  : touched && rework === null
+                    ? "border-red-400 dark:border-red-500"
+                    : "border-stone-200 hover:border-stone-300 dark:border-neutral-700 dark:hover:border-neutral-600",
+              )}
+            >
+              <span className={cn("block text-sm font-medium", r && rework === r && "text-orange-700 dark:text-orange-300")}>
+                {r ? t("beats.rework") : t("beats.own")}
+              </span>
+              <span className="mt-0.5 block text-xs text-stone-500 dark:text-neutral-400">{r ? t("beats.reworkHint") : t("beats.ownHint")}</span>
+            </button>
+          ))}
+        </div>
+        {touched && rework === null && <span className="mt-1 block text-xs text-red-600">{t("beats.whoseRequired")}</span>}
+      </div>
       <label className="block">
         <span className="mb-1.5 block text-sm text-stone-500 dark:text-neutral-400">{t("beats.title")}</span>
         <Input
@@ -603,8 +692,21 @@ function BeatDialog({ file, beat, onClose }: { file: File | null; beat: Beat | n
         <span className="mb-1.5 block text-sm text-stone-500 dark:text-neutral-400">
           {t("beats.key")} <span className="text-stone-400">· {t("beats.optional")}</span>
         </span>
-        <KeyPicker value={key} onChange={setKey} />
+        <KeyPicker value={key} onChange={setKey} optional />
       </div>
+      <label className="block">
+        <span className="mb-1.5 block text-sm text-stone-500 dark:text-neutral-400">
+          {t("beats.comment")} <span className="text-stone-400">· {t("beats.optional")}</span>
+        </span>
+        <textarea
+          value={comment}
+          maxLength={500}
+          rows={2}
+          placeholder={t("beats.commentPlaceholder")}
+          onChange={(e) => setComment(e.target.value)}
+          className="focus-ring w-full resize-none rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm dark:border-neutral-700 dark:bg-neutral-950"
+        />
+      </label>
       {stage && (
         <div>
           <p className="text-sm text-stone-500 dark:text-neutral-400">
@@ -642,7 +744,7 @@ function ShareDialog({ beat, onClose }: { beat: Beat | null; onClose: () => void
   useEffect(() => {
     if (!beat) return;
     const details = [beat.bpm && `${beat.bpm} BPM`, beat.key].filter(Boolean).join(" · ");
-    setText(t("beats.shareDefault", { title: beat.title, details: details ? ` · ${details}` : "" }));
+    setText(t(beat.rework ? "beats.shareDefaultRework" : "beats.shareDefault", { title: beat.title, details: details ? ` · ${details}` : "" }));
   }, [beat, t]);
 
   const submit = (e: FormEvent) => {

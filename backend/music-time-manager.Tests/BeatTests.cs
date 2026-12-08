@@ -13,8 +13,9 @@ public class BeatTests(ApiFactory factory)
 {
     private record Created(Guid Id);
     private record Ticket(Guid BeatId, string UploadUrl, string ContentType);
-    private record BeatRow(Guid Id, string Title, int? Bpm, string? Key, string FileName, long SizeBytes,
-        double DurationSeconds, Guid UploadedBy, string UploadedByName, Guid? TakenBy, string? TakenByName);
+    private record BeatRow(Guid Id, string Title, int? Bpm, string? Key, string? Comment, bool Rework, string FileName, long SizeBytes,
+        double DurationSeconds, Guid UploadedBy, string UploadedByName, Guid? TakenBy, string? TakenByName, int Comments);
+    private record Message(Guid Id, Guid AuthorId, string AuthorName, string Text);
     private record Playback(string Url, string DownloadUrl, double DurationSeconds, float[] Peaks);
     private record Media(string Kind, string Url, double DurationSeconds, float[]? Peaks, string? FileName);
     private record Post(Guid Id, string Text, List<Media> Media);
@@ -30,10 +31,10 @@ public class BeatTests(ApiFactory factory)
 
     private static async Task<HttpResponseMessage> RequestUpload(HttpClient client, Guid groupId, byte[] bytes,
         string title = "Night bounce", int? bpm = 140, string? key = "Am", string type = "audio/mpeg",
-        string fileName = "bounce.mp3") =>
+        string fileName = "bounce.mp3", string? comment = null) =>
         await client.PostAsJsonAsync($"/groups/{groupId}/beats", new
         {
-            title, bpm, key, fileName, contentType = type, sizeBytes = bytes.Length, contentMd5 = Md5(bytes),
+            title, bpm, key, fileName, contentType = type, sizeBytes = bytes.Length, contentMd5 = Md5(bytes), comment,
         });
 
     /// <summary>The browser's upload: ask for a URL, PUT the bytes straight to storage, report it done.</summary>
@@ -78,15 +79,22 @@ public class BeatTests(ApiFactory factory)
         var beat = Assert.Single(await GetBeats(client, groupId));
         Assert.Equal((id, "Night bounce", 140, "Am", "bounce.mp3", 120d), (beat.Id, beat.Title, beat.Bpm, beat.Key, beat.FileName, beat.DurationSeconds));
         Assert.Null(beat.TakenBy);
+        Assert.Equal(((string?)null, false), (beat.Comment, beat.Rework));
 
         var playback = await client.GetFromJsonAsync<Playback>($"/groups/{groupId}/beats/{id}/playback");
         Assert.Equal(Peaks, playback!.Peaks);
         Assert.Equal(Mp3("Night bounce"), await Storage.GetByteArrayAsync(playback.Url));
 
-        var edit = await client.PatchAsJsonAsync($"/groups/{groupId}/beats/{id}", new { title = "Bounce", bpm = (int?)null, key = "F#m" });
+        var edit = await client.PatchAsJsonAsync($"/groups/{groupId}/beats/{id}", new { title = "Bounce", bpm = (int?)null, key = "F#m", comment = "  Hook on 0:40  ", rework = true });
         Assert.Equal(HttpStatusCode.OK, edit.StatusCode);
         beat = Assert.Single(await GetBeats(client, groupId));
-        Assert.Equal(("Bounce", (int?)null, "F#m"), (beat.Title, beat.Bpm, beat.Key));
+        Assert.Equal(("Bounce", (int?)null, "F#m", "Hook on 0:40", true), (beat.Title, beat.Bpm, beat.Key, beat.Comment, beat.Rework));
+
+        // No key and a blank comment are both "none".
+        edit = await client.PatchAsJsonAsync($"/groups/{groupId}/beats/{id}", new { title = "Bounce", key = (string?)null, comment = " " });
+        Assert.Equal(HttpStatusCode.OK, edit.StatusCode);
+        beat = Assert.Single(await GetBeats(client, groupId));
+        Assert.Equal(((string?)null, (string?)null, false), (beat.Key, beat.Comment, beat.Rework));
     }
 
     [Theory]
@@ -99,6 +107,15 @@ public class BeatTests(ApiFactory factory)
         var client = await factory.CreateApprovedClient();
         var groupId = await client.CreateGroup();
         var response = await RequestUpload(client, groupId, Mp3(), title, bpm, key, type);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_too_long_comment_is_refused()
+    {
+        var client = await factory.CreateApprovedClient();
+        var groupId = await client.CreateGroup();
+        var response = await RequestUpload(client, groupId, Mp3(), comment: new string('a', BeatRules.MAX_COMMENT_LENGTH + 1));
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
@@ -164,7 +181,40 @@ public class BeatTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.PutAsync($"/groups/{strangerGroup}/beats/{id}/take", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.PostAsJsonAsync($"/groups/{strangerGroup}/beats/{id}/share", new { })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.DeleteAsync($"/groups/{strangerGroup}/beats/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.PostAsJsonAsync($"/groups/{strangerGroup}/beats/{id}/comments", new { text = "hi" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync($"/groups/{strangerGroup}/beats/{id}/comments")).StatusCode);
         Assert.Single(await GetBeats(owner, groupId));
+    }
+
+    [Fact]
+    public async Task Members_discuss_a_beat_and_only_the_author_or_uploader_deletes_a_comment()
+    {
+        var owner = await factory.CreateApprovedClient();
+        var groupId = await owner.CreateGroup();
+        var id = await Upload(owner, groupId);
+        var mate = await JoinedMate(owner, groupId);
+        var other = await JoinedMate(owner, groupId);
+        var url = $"/groups/{groupId}/beats/{id}/comments";
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await mate.PostAsJsonAsync(url, new { text = "  " })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await mate.PostAsJsonAsync(url, new { text = new string('a', BeatRules.MAX_DISCUSSION_LENGTH + 1) })).StatusCode);
+        var first = (await (await mate.PostAsJsonAsync(url, new { text = " Hard beat! " })).Content.ReadFromJsonAsync<Created>())!.Id;
+        var second = (await (await other.PostAsJsonAsync(url, new { text = "Taking notes" })).Content.ReadFromJsonAsync<Created>())!.Id;
+
+        var thread = (await owner.GetFromJsonAsync<List<Message>>(url))!;
+        Assert.Equal(["Hard beat!", "Taking notes"], thread.Select(m => m.Text));
+        Assert.Equal(2, Assert.Single(await GetBeats(owner, groupId)).Comments);
+
+        // Neither the author nor the beat's uploader: refused.
+        Assert.Equal(HttpStatusCode.Forbidden, (await other.DeleteAsync($"{url}/{first}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await mate.DeleteAsync($"{url}/{first}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await owner.DeleteAsync($"{url}/{second}")).StatusCode);
+        Assert.Empty((await owner.GetFromJsonAsync<List<Message>>(url))!);
+
+        await mate.PostAsJsonAsync(url, new { text = "Gone with the beat" });
+        Assert.Equal(HttpStatusCode.OK, (await owner.DeleteAsync($"/groups/{groupId}/beats/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync(url)).StatusCode);
     }
 
     [Fact]
