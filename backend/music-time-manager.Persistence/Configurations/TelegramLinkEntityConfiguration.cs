@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using music_time_manager.Persistence.Entities;
 
@@ -13,5 +13,7 @@ public class TelegramLinkEntityConfiguration : IEntityTypeConfiguration<Telegram
         builder.Property(linkEntity => linkEntity.UserId).IsRequired();
         
         builder.Property(linkEntity => linkEntity.ChatId).IsRequired();
+
+        builder.Property(linkEntity => linkEntity.Language).IsRequired().HasMaxLength(2);
     }
 }

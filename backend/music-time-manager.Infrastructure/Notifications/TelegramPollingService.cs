@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Telegram.Bot;
@@ -32,6 +32,7 @@ public sealed class TelegramPollingService : BackgroundService
             try
             {
                 await _botClient.DeleteWebhook(cancellationToken: stoppingToken);
+                await TelegramBotTexts.SetCommands(_botClient, stoppingToken);
                 break;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -44,7 +45,7 @@ public sealed class TelegramPollingService : BackgroundService
         _botClient.StartReceiving(
             updateHandler: HandleUpdateAsync,
             errorHandler: HandleErrorAsync,
-            receiverOptions: new ReceiverOptions() {AllowedUpdates = [UpdateType.Message] },
+            receiverOptions: new ReceiverOptions() {AllowedUpdates = [UpdateType.Message, UpdateType.CallbackQuery] },
             cancellationToken: stoppingToken);
     }
 
