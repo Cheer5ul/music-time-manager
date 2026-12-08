@@ -7,7 +7,7 @@ import { isNativeApp } from "./reminders";
 
 /**
  * "New version" card in the Android app. The web part is bundled in the APK, so a site deploy does not reach the
- * app: each push to main publishes a new APK (.github/workflows/android-apk.yml, tag android-v<versionCode>), and the
+ * app: a release run of .github/workflows/android-apk.yml (started by hand) publishes a new APK (tag android-v<versionCode>), and the
  * app compares that number with its own and offers to install it.
  */
 

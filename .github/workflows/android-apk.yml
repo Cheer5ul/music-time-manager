@@ -1,12 +1,11 @@
 name: Android APK
 
 # Pull requests: debug APK as a build artifact, to check the build.
-# Push to main: signed release APK published as the latest GitHub Release;
-# the site's "Download for Android" button links to releases/latest/download/trackflow.apk.
+# Release by hand: Actions > Android APK > Run workflow (branch main), or `gh workflow run android-apk.yml`.
+# It publishes a signed APK as the latest GitHub Release, and installed apps offer the update.
+# Merges to main publish nothing, so several merged PRs reach phones as one update.
 on:
-  push:
-    branches: [main]
-    paths: ["frontend/**", ".github/workflows/android-apk.yml"]
+  workflow_dispatch:
   pull_request:
     paths: ["frontend/**", ".github/workflows/android-apk.yml"]
 
@@ -17,7 +16,8 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     env:
-      RELEASE: ${{ github.event_name == 'push' }}
+      # Only main is released: a run started on another branch builds a debug APK.
+      RELEASE: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
       VERSION_CODE: ${{ github.run_number }}
     defaults:
       run:

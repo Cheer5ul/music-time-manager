@@ -300,13 +300,12 @@ export function ThemeToaster() {
 function AndroidDownload() {
   const { t } = useTranslation();
   const [stage, setStage] = useState<"idle" | "started" | "help">("idle");
-  // Only Android browsers can hit the stuck-at-100% case: Chrome waits for "Download anyway", in-app browsers (Telegram) never ask.
-  const canStall = /Android/.test(navigator.userAgent);
   return (
     <div className="mt-4 flex flex-col items-center gap-1 text-center">
+      {/* Shown only in Android browsers, which can hit the stuck-at-100% case: Chrome waits for "Download anyway", in-app browsers (Telegram) never ask. */}
       <a
         href={androidApkUrl}
-        onClick={() => canStall && setStage((s) => (s === "idle" ? "started" : s))}
+        onClick={() => setStage((s) => (s === "idle" ? "started" : s))}
         className="focus-ring flex w-fit items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-stone-600 transition hover:bg-white hover:text-stone-900 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-white"
       >
         <Smartphone size={16} /> {t("app.download")}

@@ -54,6 +54,6 @@ export const isSameDay = (a: Date, b: Date) =>
 /** Latest signed APK (GitHub Release from .github/workflows/android-apk.yml), served by our API: a github.com link
  * is taken over by the GitHub app on phones that have it, and the download then hangs at 100%. */
 export const androidApkUrl = `${apiBaseUrl}/app/android.apk`;
-/** The download offer makes no sense inside the app itself or on an iPhone. */
+/** The APK is only useful in an Android browser: not inside the app itself, not on a computer or an iPhone. */
 export const offerAndroidApp =
-  typeof window !== "undefined" && !Capacitor.isNativePlatform() && !/iPhone|iPad|iPod/.test(navigator.userAgent);
+  typeof window !== "undefined" && !Capacitor.isNativePlatform() && /Android/.test(navigator.userAgent);
