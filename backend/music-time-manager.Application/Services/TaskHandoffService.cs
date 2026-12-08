@@ -59,7 +59,9 @@ public class TaskHandoffService(
         await handoffs.AddDrop(Guid.NewGuid(), taskId, userId, ct);
         var me = NameOf(members, userId);
         await telegram.NotifyUsersAsync(others.Select(m => m.UserId),
-            $"{me} сообщил, что не может выполнить задание «{task.Title}». Теперь вы можете взяться за него в TrackFlow.", ct);
+            new BotText(
+                $"{me} сообщил, что не может выполнить задание «{task.Title}». Теперь вы можете взяться за него в TrackFlow.",
+                $"{me} can't do the task “{task.Title}”. You can take it over in TrackFlow."), ct);
         return Result.Success;
     }
 
@@ -74,7 +76,9 @@ public class TaskHandoffService(
 
         await handoffs.AddOffer(Guid.NewGuid(), taskId, fromUserId, toUserId, ct);
         await telegram.NotifyUsersAsync([toUserId],
-            $"{NameOf(members, fromUserId)} передал вам задание «{task.Title}». Принять или отклонить можно в TrackFlow.", ct);
+            new BotText(
+                $"{NameOf(members, fromUserId)} передал вам задание «{task.Title}». Принять или отклонить можно в TrackFlow.",
+                $"{NameOf(members, fromUserId)} handed you the task “{task.Title}”. Accept or decline it in TrackFlow."), ct);
         return Result.Success;
     }
 
@@ -102,7 +106,9 @@ public class TaskHandoffService(
             return Result.Failures([HandoffErrors.Stale()]);
 
         await telegram.NotifyUsersAsync([h.FromUserId],
-            $"{h.ToName} {(accept ? "принял" : "отклонил")} задание «{h.TaskTitle}».", ct);
+            new BotText(
+                $"{h.ToName} {(accept ? "принял" : "отклонил")} задание «{h.TaskTitle}».",
+                $"{h.ToName} {(accept ? "accepted" : "declined")} the task “{h.TaskTitle}”."), ct);
         return Result.Success;
     }
 
@@ -123,7 +129,10 @@ public class TaskHandoffService(
             return Result.Failures([HandoffErrors.Stale()]);
 
         var members = await groups.GetMembers(groupId, ct);
-        await telegram.NotifyUsersAsync([h.FromUserId], $"{NameOf(members, userId)} взялся за задание «{h.TaskTitle}».", ct);
+        var taker = NameOf(members, userId);
+        await telegram.NotifyUsersAsync([h.FromUserId], new BotText(
+            $"{taker} взялся за задание «{h.TaskTitle}».",
+            $"{taker} took over the task “{h.TaskTitle}”."), ct);
         return Result.Success;
     }
 

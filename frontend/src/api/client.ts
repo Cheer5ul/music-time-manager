@@ -30,9 +30,40 @@ export function refreshSession() {
 const noRefresh = ["/auth/login", "/auth/register", "/auth/refresh", "/auth/logout"];
 const retried = new WeakSet<object>();
 
+// The free-tier server sleeps: a save hanging for 20 seconds looks broken without a word.
+// Reads are left out, the cache banner covers them. shortcut: drop it once the server stops sleeping.
+const SLOW_SAVE_MS = 4000;
+const pendingSaves = new Map<object, { timer: ReturnType<typeof setTimeout>; shown: boolean }>();
+
+function endSave(config: object | undefined) {
+  const save = config && pendingSaves.get(config);
+  if (!save) return;
+  clearTimeout(save.timer);
+  pendingSaves.delete(config);
+  if (save.shown && ![...pendingSaves.values()].some((s) => s.shown)) toast.dismiss("server-waking");
+}
+
+apiClient.interceptors.request.use((config) => {
+  if ((config.method ?? "get").toLowerCase() !== "get") {
+    const save = {
+      shown: false,
+      timer: setTimeout(() => {
+        save.shown = true;
+        toast.loading(i18n.t("errors.serverWaking"), { id: "server-waking" });
+      }, SLOW_SAVE_MS),
+    };
+    pendingSaves.set(config, save);
+  }
+  return config;
+});
+
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    endSave(response.config);
+    return response;
+  },
   async (error) => {
+    endSave(error.config);
     const url = String(error.config?.url ?? "");
     // The access token lives for hours, the refresh token for weeks: renew quietly and repeat the request once.
     if (

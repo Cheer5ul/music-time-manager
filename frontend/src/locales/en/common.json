@@ -232,7 +232,8 @@
     "request": "Unable to complete the request.",
     "network": "Unable to reach the server. Check your connection and try again.",
     "rateLimit": "Too many requests. Please wait a moment and try again.",
-    "rateLimitRetry": "Too many requests. Try again in {{count}} seconds."
+    "rateLimitRetry": "Too many requests. Try again in {{count}} seconds.",
+    "serverWaking": "The server is waking up, please wait about 30 seconds…"
   },
   "groups": {
     "notFound": "This project is not available. You may have been removed from it.",
