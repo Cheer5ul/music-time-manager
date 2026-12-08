@@ -533,6 +533,11 @@ namespace music_time_manager.Persistence.Migrations
                     b.Property<long>("ChatId")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)");
+
                     b.HasKey("UserId", "ChatId");
 
                     b.ToTable("TelegramLinks");

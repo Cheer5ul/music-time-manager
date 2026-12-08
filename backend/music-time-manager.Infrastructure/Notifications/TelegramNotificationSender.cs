@@ -40,16 +40,16 @@ public class TelegramNotificationSender : ITelegramNotificationSender
 
     public async Task<Result> NotifyUserAsync(Guid userId, CancellationToken ct = default)
     {
-        var chatId = await _telegramRepository.GetChatIdByUserId(userId, ct);
-        if (chatId is null)
+        var link = await _telegramRepository.GetLinkByUserId(userId, ct);
+        if (link is null)
             return ResultT<string>.Failures([
                 TelegramErrors.UnableToNotifyUser(
                     _userRepository.GetById(userId, ct).Result.UserName)
             ]);
 
-        string text = "You received a new task.";
-        
-        await _botClient.SendMessage(chatId, text, cancellationToken: ct);
+        var text = new BotText("Вам назначено новое задание.", "You received a new task.");
+
+        await _botClient.SendMessage(link.ChatId, text.For(link.Language), cancellationToken: ct);
 
         return Result.Success;
     }
@@ -57,15 +57,12 @@ public class TelegramNotificationSender : ITelegramNotificationSender
     public string BuildStartLink(string token) 
         => $"https://t.me/{_tgOptions.BotUsername}?start={token}";
 
-    public async Task NotifySiteAdminsAsync(string text, CancellationToken ct = default)
+    public async Task NotifySiteAdminsAsync(BotText text, CancellationToken ct = default)
     {
         try
         {
             foreach (var adminId in await _userRepository.GetSiteAdminIds(ct))
-            {
-                var chatId = await _telegramRepository.GetChatIdByUserId(adminId, ct);
-                if (chatId is not null) await _botClient.SendMessage(chatId, text, cancellationToken: ct);
-            }
+                await SendToUser(adminId, text, ct);
         }
         catch (Exception ex)
         {
@@ -74,14 +71,13 @@ public class TelegramNotificationSender : ITelegramNotificationSender
         }
     }
 
-    public async Task NotifyUsersAsync(IEnumerable<Guid> userIds, string text, CancellationToken ct = default)
+    public async Task NotifyUsersAsync(IEnumerable<Guid> userIds, BotText text, CancellationToken ct = default)
     {
         foreach (var userId in userIds)
         {
             try
             {
-                var chatId = await _telegramRepository.GetChatIdByUserId(userId, ct);
-                if (chatId is not null) await _botClient.SendMessage(chatId, text, cancellationToken: ct);
+                await SendToUser(userId, text, ct);
             }
             catch (Exception ex)
             {
@@ -89,5 +85,11 @@ public class TelegramNotificationSender : ITelegramNotificationSender
                 _logger.LogWarning(ex, "Failed to notify user {UserId}", userId);
             }
         }
+    }
+
+    private async Task SendToUser(Guid userId, BotText text, CancellationToken ct)
+    {
+        var link = await _telegramRepository.GetLinkByUserId(userId, ct);
+        if (link is not null) await _botClient.SendMessage(link.ChatId, text.For(link.Language), cancellationToken: ct);
     }
 }

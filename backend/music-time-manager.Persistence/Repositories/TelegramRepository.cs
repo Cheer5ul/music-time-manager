@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using music_time_manager.Core.Interfaces;
 using music_time_manager.Core.Models;
 using music_time_manager.Persistence.Entities;
@@ -36,7 +36,7 @@ public class TelegramRepository : ITelegramRepository
         
         if(tgLinkEntity == null) return null;
         
-        var tgLink = TelegramLink.Reconstitute(tgLinkEntity.UserId, tgLinkEntity.ChatId);
+        var tgLink = TelegramLink.Reconstitute(tgLinkEntity.UserId, tgLinkEntity.ChatId, tgLinkEntity.Language);
         return tgLink;
     }
 
@@ -92,7 +92,8 @@ public class TelegramRepository : ITelegramRepository
         var tgLinkEntity = new TelegramLinkEntity()
         {
             UserId = telegramLink.UserId,
-            ChatId = telegramLink.ChatId
+            ChatId = telegramLink.ChatId,
+            Language = telegramLink.Language
         };
         
         await _dbContext.TelegramLinks.AddAsync(tgLinkEntity, ct);
@@ -129,4 +130,15 @@ public class TelegramRepository : ITelegramRepository
             await transaction.CommitAsync(ct);
         });
     }
+
+    public async Task<string?> GetLanguageByChatId(long chatId, CancellationToken ct) =>
+        await _dbContext.TelegramLinks
+            .Where(e => e.ChatId == chatId)
+            .Select(e => e.Language)
+            .FirstOrDefaultAsync(ct);
+
+    public async Task<bool> SetLanguage(long chatId, string language, CancellationToken ct) =>
+        await _dbContext.TelegramLinks
+            .Where(e => e.ChatId == chatId)
+            .ExecuteUpdateAsync(s => s.SetProperty(e => e.Language, language), ct) > 0;
 }

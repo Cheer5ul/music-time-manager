@@ -69,8 +69,10 @@ function SessionGate() {
 
 function PublicRoute({ children }: { children: React.ReactNode }) {
   const session = useMeQuery();
-  if (session.isPending) return <BootLoader />;
-  return session.data && !isUnauthorized(session.error) ? <Navigate to="/" replace /> : <>{children}</>;
+  // The session saved on the device is no proof: trusting it bounced a dead session between /login and /tasks in a reload loop.
+  const confirmed = !!session.data && session.dataUpdatedAt >= BOOT_TIME && !isUnauthorized(session.error);
+  if (session.isPending || (session.isFetching && !confirmed)) return <BootLoader />;
+  return confirmed ? <Navigate to="/" replace /> : <>{children}</>;
 }
 
 /** Home is "my tasks"; without any project, onboarding comes first. */

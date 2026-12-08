@@ -48,8 +48,9 @@ public class UserService : IUserService
 
         await _userRepository.Create(user.Value!, ct);
 
-        await _tgNotificationSender.NotifySiteAdminsAsync(
-            $"New user '{username}' is waiting for approval.", ct);
+        await _tgNotificationSender.NotifySiteAdminsAsync(new BotText(
+            $"Новый пользователь «{username}» ждёт одобрения.",
+            $"New user '{username}' is waiting for approval."), ct);
 
         return Result.Success;
     }

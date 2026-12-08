@@ -61,7 +61,7 @@ public class TelegramLinkService : ITelegramLinkService
     public async Task<bool> IsLinked(Guid userId, CancellationToken ct = default) =>
         await _tgRepository.GetChatIdByUserId(userId, ct) is not null;
 
-    public async Task<Result> LinkAsync(string token, long chatId, CancellationToken ct = default)
+    public async Task<Result> LinkAsync(string token, long chatId, string language, CancellationToken ct = default)
     {
         var userId = await _tgRepository.GetUserIdByLinkToken(token, ct);
         if(userId == null) return Result.Failures([TelegramErrors.LinkTokenNotValidAnyMore()]);
@@ -74,7 +74,7 @@ public class TelegramLinkService : ITelegramLinkService
         if (linkTokenExpiresAt.Value < DateTime.UtcNow)
             return Result.Failures([TelegramErrors.LinkTokenNotValidAnyMore()]);
 
-        var tgLink = TelegramLink.Create(userId.Value, chatId);
+        var tgLink = TelegramLink.Create(userId.Value, chatId, language);
         if(tgLink.IsFailure) return Result.Failures(tgLink.Errors);
 
         await _tgRepository.LinkTelegramAsync(tgLink.Value, ct);
