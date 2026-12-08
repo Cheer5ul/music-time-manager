@@ -22,6 +22,33 @@ namespace music_time_manager.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("music_time_manager.Persistence.Entities.BeatCommentEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BeatId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BeatId", "CreatedAt");
+
+                    b.ToTable("BeatComments");
+                });
+
             modelBuilder.Entity("music_time_manager.Persistence.Entities.BeatEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -30,6 +57,10 @@ namespace music_time_manager.Persistence.Migrations
 
                     b.Property<int?>("Bpm")
                         .HasColumnType("integer");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("timestamp with time zone");
@@ -64,6 +95,9 @@ namespace music_time_manager.Persistence.Migrations
 
                     b.PrimitiveCollection<float[]>("Peaks")
                         .HasColumnType("real[]");
+
+                    b.Property<bool>("Rework")
+                        .HasColumnType("boolean");
 
                     b.Property<long>("SizeBytes")
                         .HasColumnType("bigint");
@@ -756,6 +790,17 @@ namespace music_time_manager.Persistence.Migrations
                     b.ToTable("TelegramLinkTokens");
                 });
 
+            modelBuilder.Entity("music_time_manager.Persistence.Entities.BeatCommentEntity", b =>
+                {
+                    b.HasOne("music_time_manager.Persistence.Entities.BeatEntity", "Beat")
+                        .WithMany("Comments")
+                        .HasForeignKey("BeatId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Beat");
+                });
+
             modelBuilder.Entity("music_time_manager.Persistence.Entities.BeatEntity", b =>
                 {
                     b.HasOne("music_time_manager.Persistence.Entities.GroupEntity", "Group")
@@ -985,6 +1030,11 @@ namespace music_time_manager.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("music_time_manager.Persistence.Entities.BeatEntity", b =>
+                {
+                    b.Navigation("Comments");
                 });
 
             modelBuilder.Entity("music_time_manager.Persistence.Entities.FeedPostEntity", b =>

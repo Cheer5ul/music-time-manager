@@ -573,10 +573,22 @@ export function AudioPlayer({ media, autoPlay }: { media: FeedMedia; autoPlay?: 
 }
 
 function Comments({ postId }: { postId: string }) {
-  const { t } = useTranslation();
   const me = useMeQuery().data;
   const comments = useFeedCommentsQuery(postId);
   const add = useAddFeedCommentMutation(postId);
+  const remove = useDeleteFeedCommentMutation(postId);
+  return <CommentThread comments={comments} add={add} remove={remove} canDelete={(c) => !!me && (me.id === c.authorId || me.isSiteAdmin)} />;
+}
+
+/** A flat discussion with a reply box: posts in the feed and beats in a project share it. */
+export function CommentThread({ comments, add, remove, canDelete }: {
+  comments: { isPending: boolean; data?: FeedComment[] };
+  add: { isPending: boolean; mutate: (text: string, options: { onSuccess: () => void; onError: (err: unknown) => void }) => void };
+  remove: { mutate: (commentId: string, options: { onError: (err: unknown) => void }) => void };
+  canDelete: (comment: FeedComment) => boolean;
+}) {
+  const { t } = useTranslation();
+  const me = useMeQuery().data;
   const [text, setText] = useState("");
 
   const submit = (e: FormEvent) => {
@@ -590,7 +602,7 @@ function Comments({ postId }: { postId: string }) {
       {comments.isPending ? (
         <Skeleton className="h-10" />
       ) : (
-        comments.data?.map((c) => <CommentRow key={c.id} postId={postId} comment={c} canDelete={!!me && (me.id === c.authorId || me.isSiteAdmin)} />)
+        comments.data?.map((c) => <CommentRow key={c.id} comment={c} canDelete={canDelete(c)} onDelete={() => remove.mutate(c.id, { onError: (err) => toast.error(getApiErrorMessage(err)) })} />)
       )}
       {me && (
         <form onSubmit={submit} className="flex items-center gap-2">
@@ -612,13 +624,11 @@ function Comments({ postId }: { postId: string }) {
   );
 }
 
-function CommentRow({ postId, comment, canDelete }: { postId: string; comment: FeedComment; canDelete: boolean }) {
+function CommentRow({ comment, canDelete, onDelete }: { comment: FeedComment; canDelete: boolean; onDelete: () => void }) {
   const { t } = useTranslation();
   const confirm = useConfirm();
-  const remove = useDeleteFeedCommentMutation(postId);
   const del = async () => {
-    if (await confirm({ title: t("feed.deleteCommentTitle"), confirmLabel: t("common.delete"), danger: true }))
-      remove.mutate(comment.id, { onError: (err) => toast.error(getApiErrorMessage(err)) });
+    if (await confirm({ title: t("feed.deleteCommentTitle"), confirmLabel: t("common.delete"), danger: true })) onDelete();
   };
   return (
     <div className="group/comment flex gap-2">
