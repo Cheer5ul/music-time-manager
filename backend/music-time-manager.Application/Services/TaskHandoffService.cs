@@ -48,6 +48,10 @@ public class TaskHandoffService(
             (task, ids, await groups.GetMembers(groupId, ct)));
     }
 
+    /// <summary>Null for a personal project: there the project line would say nothing.</summary>
+    private async Task<string?> ProjectName(Guid groupId, Guid memberId, CancellationToken ct) =>
+        await groups.GetForMember(groupId, memberId, ct) is { IsPersonal: false } g ? g.Name : null;
+
     public async Task<Result> Drop(Guid groupId, Guid taskId, Guid userId, CancellationToken ct)
     {
         var loaded = await LoadForAssignee(groupId, taskId, userId, ct);
@@ -58,10 +62,12 @@ public class TaskHandoffService(
 
         await handoffs.AddDrop(Guid.NewGuid(), taskId, userId, ct);
         var me = NameOf(members, userId);
+        var title = BotText.Clip(task.Title);
         await telegram.NotifyUsersAsync(others.Select(m => m.UserId),
             new BotText(
-                $"{me} сообщил, что не может выполнить задание «{task.Title}». Теперь вы можете взяться за него в TrackFlow.",
-                $"{me} can't do the task “{task.Title}”. You can take it over in TrackFlow."), ct);
+                $"{me} сообщил, что не может выполнить задание «{title}». Теперь вы можете взяться за него в TrackFlow.",
+                $"{me} can't do the task “{title}”. You can take it over in TrackFlow.")
+                .InProject(await ProjectName(groupId, userId, ct)), ct);
         return Result.Success;
     }
 
@@ -75,10 +81,12 @@ public class TaskHandoffService(
         if (await handoffs.HasOpenOffer(taskId, fromUserId, ct)) return Result.Failures([HandoffErrors.AlreadyOffered()]);
 
         await handoffs.AddOffer(Guid.NewGuid(), taskId, fromUserId, toUserId, ct);
+        var title = BotText.Clip(task.Title);
         await telegram.NotifyUsersAsync([toUserId],
             new BotText(
-                $"{NameOf(members, fromUserId)} передал вам задание «{task.Title}». Принять или отклонить можно в TrackFlow.",
-                $"{NameOf(members, fromUserId)} handed you the task “{task.Title}”. Accept or decline it in TrackFlow."), ct);
+                $"{NameOf(members, fromUserId)} передал вам задание «{title}». Принять или отклонить можно в TrackFlow.",
+                $"{NameOf(members, fromUserId)} handed you the task “{title}”. Accept or decline it in TrackFlow.")
+                .InProject(await ProjectName(groupId, fromUserId, ct)), ct);
         return Result.Success;
     }
 
@@ -105,10 +113,11 @@ public class TaskHandoffService(
                 accept ? userId : null, accept ? h.FromUserId : null, ct))
             return Result.Failures([HandoffErrors.Stale()]);
 
+        var title = BotText.Clip(h.TaskTitle);
         await telegram.NotifyUsersAsync([h.FromUserId],
             new BotText(
-                $"{h.ToName} {(accept ? "принял" : "отклонил")} задание «{h.TaskTitle}».",
-                $"{h.ToName} {(accept ? "accepted" : "declined")} the task “{h.TaskTitle}”."), ct);
+                $"{h.ToName} {(accept ? "принял" : "отклонил")} задание «{title}».",
+                $"{h.ToName} {(accept ? "accepted" : "declined")} the task “{title}”.").InProject(h.GroupName), ct);
         return Result.Success;
     }
 
@@ -130,9 +139,10 @@ public class TaskHandoffService(
 
         var members = await groups.GetMembers(groupId, ct);
         var taker = NameOf(members, userId);
+        var title = BotText.Clip(h.TaskTitle);
         await telegram.NotifyUsersAsync([h.FromUserId], new BotText(
-            $"{taker} взялся за задание «{h.TaskTitle}».",
-            $"{taker} took over the task “{h.TaskTitle}”."), ct);
+            $"{taker} взялся за задание «{title}».",
+            $"{taker} took over the task “{title}”.").InProject(h.GroupName), ct);
         return Result.Success;
     }
 

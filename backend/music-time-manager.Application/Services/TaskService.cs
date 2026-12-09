@@ -108,11 +108,13 @@ public class TaskService : ITaskService
 
         await _taskRepository.ReplaceTaskAssignees(taskId, assignees, ct);
 
-        // Notifying users
-        foreach (var userId in userIds)
-        {
-            await _tgNotificationSender.NotifyUserAsync(userId, ct);
-        }
+        var (task, _) = await _taskRepository.GetTask(groupId, taskId, ct);
+        // Assignees are members (checked above), so any of them can read the project.
+        var project = await _groupRepository.GetForMember(groupId, userIds[0], ct);
+        var title = BotText.Clip(task.Title);
+        await _tgNotificationSender.NotifyUsersAsync(userIds,
+            new BotText($"Вам назначено задание «{title}».", $"You were assigned the task “{title}”.")
+                .InProject(project is { IsPersonal: false } ? project.Name : null), ct);
 
         return Result.Success;
     }

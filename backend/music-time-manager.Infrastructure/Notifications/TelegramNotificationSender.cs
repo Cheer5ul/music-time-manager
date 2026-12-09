@@ -38,22 +38,6 @@ public class TelegramNotificationSender : ITelegramNotificationSender
         await _botClient.SendMessage(chatId, text, cancellationToken: ct); 
     }
 
-    public async Task<Result> NotifyUserAsync(Guid userId, CancellationToken ct = default)
-    {
-        var link = await _telegramRepository.GetLinkByUserId(userId, ct);
-        if (link is null)
-            return ResultT<string>.Failures([
-                TelegramErrors.UnableToNotifyUser(
-                    _userRepository.GetById(userId, ct).Result.UserName)
-            ]);
-
-        var text = new BotText("Вам назначено новое задание.", "You received a new task.");
-
-        await _botClient.SendMessage(link.ChatId, text.For(link.Language), cancellationToken: ct);
-
-        return Result.Success;
-    }
-
     public string BuildStartLink(string token) 
         => $"https://t.me/{_tgOptions.BotUsername}?start={token}";
 
