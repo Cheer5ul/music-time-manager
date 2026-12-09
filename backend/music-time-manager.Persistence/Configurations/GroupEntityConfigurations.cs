@@ -13,6 +13,11 @@ public class GroupEntityConfiguration : IEntityTypeConfiguration<GroupEntity>
         builder.Property(g => g.Name).HasMaxLength(Group.MAX_NAME_LENGTH).IsRequired();
         // One personal list per user, enforced by the database even under concurrent requests.
         builder.HasIndex(g => g.CreatedBy).IsUnique().HasFilter("\"IsPersonal\"");
+
+        builder.HasOne<GroupAvatarEntity>()
+            .WithOne()
+            .HasForeignKey<GroupAvatarEntity>(a => a.GroupId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }
 

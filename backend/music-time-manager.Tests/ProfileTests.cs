@@ -47,6 +47,43 @@ public class ProfileTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/users/{me.Id}/avatar")).StatusCode);
     }
 
+    private record Project(Guid Id, long? AvatarVersion);
+
+    [Fact]
+    public async Task Any_member_sets_the_project_picture_and_outsiders_cannot_see_it()
+    {
+        var owner = await factory.CreateApprovedClient();
+        var groupId = await owner.CreateGroup("Covers");
+        var invite = await (await owner.PostAsJsonAsync($"/groups/{groupId}/invites", new { }))
+            .Content.ReadFromJsonAsync<Dictionary<string, object>>();
+        var member = await factory.CreateApprovedClient();
+        await member.PostAsJsonAsync("/groups/join", new { code = invite!["code"].ToString() });
+        var stranger = await factory.CreateApprovedClient();
+
+        // Outsiders cannot change it, and HTML posing as an image is refused.
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.PutAsync($"/groups/{groupId}/avatar", File(Png))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await owner.PutAsync($"/groups/{groupId}/avatar", File("<script>alert(1)</script>"u8.ToArray()))).StatusCode);
+
+        var upload = await member.PutAsync($"/groups/{groupId}/avatar", File(Png));
+        Assert.Equal(HttpStatusCode.OK, upload.StatusCode);
+        var version = (await upload.Content.ReadFromJsonAsync<Avatar>())!.AvatarVersion;
+        var listed = (await member.GetFromJsonAsync<List<Project>>("/groups"))!.Single(g => g.Id == groupId);
+        Assert.Equal(version, listed.AvatarVersion);
+
+        var image = await member.GetAsync($"/groups/{groupId}/avatar?v={version}");
+        Assert.Equal("image/png", image.Content.Headers.ContentType!.MediaType);
+        Assert.Equal(Png, await image.Content.ReadAsByteArrayAsync());
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync($"/groups/{groupId}/avatar")).StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await owner.DeleteAsync($"/groups/{groupId}/avatar")).StatusCode);
+        // The personal list is not a project: no picture there.
+        var personal = (await owner.GetFromJsonAsync<Dictionary<string, Guid>>("/me/personal"))!["groupId"];
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PutAsync($"/groups/{personal}/avatar", File(Png))).StatusCode);
+        Assert.Null((await owner.GetFromJsonAsync<Project>($"/groups/{groupId}"))!.AvatarVersion);
+        Assert.Equal(HttpStatusCode.NotFound, (await member.GetAsync($"/groups/{groupId}/avatar")).StatusCode);
+    }
+
     [Fact]
     public async Task Onboarding_flag_is_stored_on_the_account()
     {

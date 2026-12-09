@@ -13,6 +13,9 @@ public interface IGroupService
     Task<ResultT<GroupSummary>> Create(string name, Guid actorId, CancellationToken ct = default);
     Task<Result> Rename(Guid groupId, string name, Guid actorId, CancellationToken ct = default);
     Task<Result> Delete(Guid groupId, Guid actorId, CancellationToken ct = default);
+    /// <summary>Any member sets the project picture: JPEG, PNG or WebP up to 512 KB.</summary>
+    Task<ResultT<long>> SetAvatar(Guid groupId, Guid actorId, byte[] data, CancellationToken ct = default);
+    Task<Result> RemoveAvatar(Guid groupId, Guid actorId, CancellationToken ct = default);
     Task<ResultT<List<GroupMember>>> GetMembers(Guid groupId, Guid actorId, CancellationToken ct = default);
     Task<Result> RemoveMember(Guid groupId, Guid userId, Guid actorId, CancellationToken ct = default);
     Task<ResultT<List<InviteCode>>> GetInvites(Guid groupId, Guid actorId, CancellationToken ct = default);
@@ -65,6 +68,27 @@ public class GroupService : IGroupService
         if (validation.IsFailure) return validation;
 
         await _groups.Rename(groupId, name.Trim(), ct);
+        return Result.Success;
+    }
+
+    public async Task<ResultT<long>> SetAvatar(Guid groupId, Guid actorId, byte[] data, CancellationToken ct = default)
+    {
+        var access = await EnsureSharedMember(groupId, actorId, ct);
+        if (access.IsFailure) return ResultT<long>.Failures(access.Errors);
+
+        // Same rule as user avatars: trust magic bytes, never the client's content type.
+        var contentType = data.Length is > 0 and <= User.MAX_AVATAR_BYTES ? User.DetectImageType(data) : null;
+        if (contentType is null) return ResultT<long>.Failures([Core.Errors.User.UserErrors.InvalidAvatar()]);
+
+        return ResultT<long>.Success(await _groups.SetAvatar(groupId, data, contentType, ct));
+    }
+
+    public async Task<Result> RemoveAvatar(Guid groupId, Guid actorId, CancellationToken ct = default)
+    {
+        var access = await EnsureSharedMember(groupId, actorId, ct);
+        if (access.IsFailure) return access;
+
+        await _groups.RemoveAvatar(groupId, ct);
         return Result.Success;
     }
 
@@ -161,6 +185,14 @@ public class GroupService : IGroupService
             : Result.Success;
 
     public Task<Guid> GetPersonal(Guid actorId, CancellationToken ct = default) => _groups.EnsurePersonal(actorId, ct);
+
+    /// <summary>Any member of a real project; the personal list is never shown as one.</summary>
+    private async Task<Result> EnsureSharedMember(Guid groupId, Guid actorId, CancellationToken ct)
+    {
+        var group = await _groups.GetForMember(groupId, actorId, ct);
+        if (group is null) return Result.Failures([GroupErrors.NotFound(groupId)]);
+        return group.IsPersonal ? Result.Failures([GroupErrors.PersonalProject()]) : Result.Success;
+    }
 
     /// <summary>Owner-only management; the personal list has none of it (no rename, invites, delete).</summary>
     private async Task<Result> EnsureOwner(Guid groupId, Guid actorId, CancellationToken ct)

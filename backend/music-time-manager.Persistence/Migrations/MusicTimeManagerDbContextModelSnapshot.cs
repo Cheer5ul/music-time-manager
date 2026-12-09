@@ -248,11 +248,33 @@ namespace music_time_manager.Persistence.Migrations
                     b.ToTable("FeedPosts");
                 });
 
+            modelBuilder.Entity("music_time_manager.Persistence.Entities.GroupAvatarEntity", b =>
+                {
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.HasKey("GroupId");
+
+                    b.ToTable("GroupAvatars");
+                });
+
             modelBuilder.Entity("music_time_manager.Persistence.Entities.GroupEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<long?>("AvatarVersion")
+                        .HasColumnType("bigint");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -848,6 +870,15 @@ namespace music_time_manager.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Post");
+                });
+
+            modelBuilder.Entity("music_time_manager.Persistence.Entities.GroupAvatarEntity", b =>
+                {
+                    b.HasOne("music_time_manager.Persistence.Entities.GroupEntity", null)
+                        .WithOne()
+                        .HasForeignKey("music_time_manager.Persistence.Entities.GroupAvatarEntity", "GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("music_time_manager.Persistence.Entities.GroupMemberEntity", b =>

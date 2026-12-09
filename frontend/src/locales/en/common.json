@@ -127,6 +127,9 @@
     "inviteTeam": "Invite team"
   },
   "tasks": {
+    "releaseBlock": "Release “{{title}}”",
+    "releaseSteps_one": "{{count}} task",
+    "releaseSteps_other": "{{count}} tasks",
     "title": "All tasks",
     "description": "All tasks of the group",
     "all": "All",
@@ -313,6 +316,10 @@
     "nameTitle": "Name",
     "nameText": "This is how all members see the project.",
     "nameOwnerOnly": "Only the owner can change the name.",
+    "photoTitle": "Project picture",
+    "photoText": "A square picture next to the name, in the menu and the project header.",
+    "photoSaved": "Picture updated",
+    "photoRemoveConfirm": "Remove the project picture?",
     "saved": "Saved",
     "inviteTitle": "Invites",
     "inviteText": "Invite codes and members are on the Team page.",

@@ -9,7 +9,17 @@ public class GroupEntity
     public Guid CreatedBy { get; set; }
     public DateTime CreatedAt { get; set; }
     public bool IsPersonal { get; set; }
+    /// <summary>Changes on every upload, so avatar URLs can be cached forever. Null: no avatar.</summary>
+    public long? AvatarVersion { get; set; }
     public ICollection<GroupMemberEntity> Members { get; set; } = new List<GroupMemberEntity>();
+}
+
+/// <summary>Project picture bytes, apart from Groups so group queries stay light.</summary>
+public class GroupAvatarEntity
+{
+    public Guid GroupId { get; set; }
+    public byte[] Data { get; set; } = [];
+    public string ContentType { get; set; } = string.Empty;
 }
 
 public class GroupMemberEntity

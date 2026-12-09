@@ -12,6 +12,7 @@ import { Check, Eye, EyeOff, Smartphone } from "lucide-react";
 import { Toaster } from "sonner";
 import { androidApkUrl, cn, gradientFor, initials, offerAndroidApp } from "./lib";
 import { avatarUrl } from "./api/users";
+import { groupAvatarUrl } from "./api/groups";
 import type { User } from "./types";
 import { setAppLanguage } from "./i18n";
 import { useLogoutMutation } from "./api/hooks";
@@ -178,15 +179,34 @@ export function AvatarGroup({ users, max = 4 }: { users: User[] | null | undefin
 }
 
 /** Rounded tile with a project's initials on its own gradient. */
-export function ProjectTile({ id, name, size = "md" }: { id: string; name: string; size?: "sm" | "md" | "lg" }) {
+/** Project picture if the owner uploaded one, otherwise colored initials. */
+export function ProjectTile({
+  id,
+  name,
+  avatarVersion,
+  size = "md",
+  className,
+}: {
+  id: string;
+  name: string;
+  avatarVersion?: number | null;
+  size?: "sm" | "md" | "lg";
+  className?: string;
+}) {
+  const [broken, setBroken] = useState(false);
   const box = { sm: "h-6 w-6 rounded-md text-[10px]", md: "h-8 w-8 rounded-lg text-xs", lg: "h-16 w-16 rounded-2xl text-xl" }[size];
+  const showPhoto = avatarVersion && !broken;
   return (
     <span
-      className={cn("grid shrink-0 place-items-center font-semibold text-white", box)}
-      style={{ background: gradientFor(id) }}
+      className={cn("grid shrink-0 place-items-center overflow-hidden font-semibold text-white", box, className)}
+      style={showPhoto ? undefined : { background: gradientFor(id) }}
       aria-hidden="true"
     >
-      {initials(name)}
+      {showPhoto ? (
+        <img src={groupAvatarUrl(id, avatarVersion!)} alt="" className="h-full w-full object-cover" onError={() => setBroken(true)} />
+      ) : (
+        initials(name)
+      )}
     </span>
   );
 }

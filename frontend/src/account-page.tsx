@@ -16,7 +16,7 @@ import {
   useFinishTourMutation,
 } from "./api/hooks";
 import { setAppLanguage } from "./i18n";
-import { cn, pageMotion } from "./lib";
+import { cn, pageMotion, toAvatarBlob } from "./lib";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import {
   REMINDER_CHOICES,
@@ -40,18 +40,6 @@ function Section({ icon, title, text, children }: { icon: ReactNode; title: stri
       </div>
       {children}
     </Card>
-  );
-}
-
-/** Square-crops and shrinks a photo in the browser: uploads stay ~30 KB. */
-async function toAvatarBlob(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const side = Math.min(bitmap.width, bitmap.height);
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 256;
-  canvas.getContext("2d")!.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, 256, 256);
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("encode"))), "image/webp", 0.86),
   );
 }
 

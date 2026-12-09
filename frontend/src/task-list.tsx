@@ -63,11 +63,13 @@ export function HandoffBadge({ task, handoffTo }: { task: Task; handoffTo?: stri
 type RowProps = {
   task: Task;
   showProject?: boolean;
+  /** Row inside a joined release card: no own border, no release chip. */
+  inRelease?: boolean;
   onOpen: (task: Task) => void;
   onRecreate: (task: Task) => void;
 };
 
-function TaskRowInner({ task, showProject, onOpen, onRecreate }: RowProps) {
+function TaskRowInner({ task, showProject, inRelease, onOpen, onRecreate }: RowProps) {
   const { t, i18n } = useTranslation();
   const mutation = useTaskStatusMutation();
   const members = useMembersQuery();
@@ -120,7 +122,10 @@ function TaskRowInner({ task, showProject, onOpen, onRecreate }: RowProps) {
         tabIndex={0}
         onClick={() => onOpen(task)}
         onKeyDown={(e) => e.key === "Enter" && onOpen(task)}
-        className="group flex cursor-pointer items-start gap-3 px-4 py-3.5 transition hover:border-stone-300 hover:bg-stone-50/50 dark:hover:border-neutral-700 dark:hover:bg-neutral-800/30"
+        className={cn(
+          "group flex cursor-pointer items-start gap-3 px-4 py-3.5 transition hover:border-stone-300 hover:bg-stone-50/50 dark:hover:border-neutral-700 dark:hover:bg-neutral-800/30",
+          inRelease && "rounded-none border-0 bg-transparent",
+        )}
       >
         <button
           aria-label={done ? t("task.reopen") : t("status.complete")}
@@ -176,7 +181,7 @@ function TaskRowInner({ task, showProject, onOpen, onRecreate }: RowProps) {
                 {task.groupName}
               </Link>
             )}
-            {task.releaseId && (
+            {task.releaseId && !inRelease && (
               <Link
                 // Personal releases live on the global releases page; the personal space is not a project page.
                 to={isPersonal ? `/releases/${groupId}/${task.releaseId}` : `/p/${groupId}/releases/${task.releaseId}`}
@@ -242,15 +247,67 @@ export function TaskRow(props: RowProps) {
   );
 }
 
+type SectionItem = { task: Task } | { releaseId: string; title: string; tasks: Task[] };
+
+/** Steps of one release become one block, placed where its first step falls in the list order. */
+function groupByRelease(tasks: Task[]): SectionItem[] {
+  const items: SectionItem[] = [];
+  const blocks = new Map<string, Task[]>();
+  for (const task of tasks) {
+    if (!task.releaseId) {
+      items.push({ task });
+      continue;
+    }
+    const block = blocks.get(task.releaseId);
+    if (block) block.push(task);
+    else {
+      const fresh = [task];
+      blocks.set(task.releaseId, fresh);
+      items.push({ releaseId: task.releaseId, title: task.releaseTitle ?? "", tasks: fresh });
+    }
+  }
+  return items;
+}
+
+/** One card for a release's steps, headed by the release name; each row still works on its own. */
+function ReleaseBlock({ releaseId, title, tasks, ...row }: Omit<RowProps, "task"> & { releaseId: string; title: string; tasks: Task[] }) {
+  const { t } = useTranslation();
+  const groupId = useGroupId();
+  return (
+    <motion.div layout initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.18 }}>
+      <Card className="overflow-hidden">
+        <Link
+          to={`/p/${groupId}/releases/${releaseId}`}
+          className="flex items-center gap-2 border-b border-stone-100 bg-stone-50/80 px-4 py-2.5 text-sm transition hover:bg-stone-100 dark:border-neutral-800 dark:bg-neutral-800/40 dark:hover:bg-neutral-800"
+        >
+          <Disc3 size={15} className="shrink-0 text-stone-500 dark:text-neutral-400" />
+          <span className="min-w-0 truncate font-semibold">{t("tasks.releaseBlock", { title })}</span>
+          <span className="ml-auto shrink-0 text-xs text-stone-500 dark:text-neutral-400">{t("tasks.releaseSteps", { count: tasks.length })}</span>
+          <ChevronRight size={14} className="shrink-0 text-stone-400" />
+        </Link>
+        <div className="divide-y divide-stone-100 dark:divide-neutral-800">
+          <AnimatePresence initial={false}>
+            {tasks.map((task) => (
+              <TaskRow key={task.id} task={task} inRelease {...row} />
+            ))}
+          </AnimatePresence>
+        </div>
+      </Card>
+    </motion.div>
+  );
+}
+
 export function TaskSection({
   title,
   icon,
   tasks,
   tone,
+  releaseBlocks,
   ...row
-}: Omit<RowProps, "task"> & { title: string; icon?: ReactNode; tasks: Task[]; tone?: "red" }) {
+}: Omit<RowProps, "task" | "inRelease"> & { title: string; icon?: ReactNode; tasks: Task[]; tone?: "red"; releaseBlocks?: boolean }) {
   const [open, setOpen] = useState(true);
   if (!tasks.length) return null;
+  const items: SectionItem[] = releaseBlocks ? groupByRelease(tasks) : tasks.map((task) => ({ task }));
   return (
     <section>
       <button
@@ -273,9 +330,13 @@ export function TaskSection({
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
             <div className="space-y-2">
               <AnimatePresence initial={false}>
-                {tasks.map((task) => (
-                  <TaskRow key={task.id} task={task} {...row} />
-                ))}
+                {items.map((item) =>
+                  "task" in item ? (
+                    <TaskRow key={item.task.id} task={item.task} {...row} />
+                  ) : (
+                    <ReleaseBlock key={`release-${item.releaseId}`} releaseId={item.releaseId} title={item.title} tasks={item.tasks} {...row} />
+                  ),
+                )}
               </AnimatePresence>
             </div>
           </motion.div>
