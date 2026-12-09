@@ -28,4 +28,19 @@ public class TelegramBotTextsTests
         Assert.Equal("Hi", new BotText("Привет", "Hi").For("en"));
         Assert.Equal("Привет", new BotText("Привет", "Hi").For("ru"));
     }
+
+    [Fact]
+    public void Task_messages_clip_long_titles_and_name_the_project()
+    {
+        Assert.Equal("Mix", BotText.Clip("  Mix "));
+        var clipped = BotText.Clip(new string('a', 200));
+        Assert.Equal(BotText.TitleMax, clipped.Length);
+        Assert.EndsWith("…", clipped);
+        // An emoji on the cut is dropped whole, never split into a broken half.
+        Assert.Equal("ab…", BotText.Clip("ab😀cd", 4));
+
+        var text = new BotText("Задание", "Task");
+        Assert.Equal("📁 Beat Lab\nTask", text.InProject("Beat Lab").For("en"));
+        Assert.Same(text, text.InProject(null));
+    }
 }

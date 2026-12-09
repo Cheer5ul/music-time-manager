@@ -43,8 +43,11 @@ function endSave(config: object | undefined) {
   if (save.shown && ![...pendingSaves.values()].some((s) => s.shown)) toast.dismiss("server-waking");
 }
 
+// Sign-in and sign-up show the full-screen loader instead.
+const ownWaitScreen = ["/auth/login", "/auth/register"];
+
 apiClient.interceptors.request.use((config) => {
-  if ((config.method ?? "get").toLowerCase() !== "get") {
+  if ((config.method ?? "get").toLowerCase() !== "get" && !ownWaitScreen.includes(String(config.url))) {
     const save = {
       shown: false,
       timer: setTimeout(() => {

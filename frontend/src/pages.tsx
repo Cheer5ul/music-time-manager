@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -7,6 +7,7 @@ import { AuthShell, Button, Input, PasswordInput } from "./components";
 import { getApiErrorMessage } from "./api/client";
 import { useLoginMutation, useRegisterMutation } from "./api/hooks";
 import { cn } from "./lib";
+import { BootLoader } from "./boot-loader";
 
 function AuthPage({ register }: { register?: boolean }) {
   const { t } = useTranslation();
@@ -24,6 +25,15 @@ function AuthPage({ register }: { register?: boolean }) {
   const passwordOk = password.length >= 8 && password.length <= 128;
   const repeatOk = repeat === password;
   const formOk = !register || (usernameOk && passwordOk && repeatOk);
+  // Both requests count: between sign-up and the sign-in after it neither may flash the form back.
+  const waiting = registerMutation.isPending || loginMutation.isPending;
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!waiting) return setSlow(false);
+    // A quick sign-in stays on the form; only a sleeping server gets the full-screen wait.
+    const id = setTimeout(() => setSlow(true), 1500);
+    return () => clearTimeout(id);
+  }, [waiting]);
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setTouched(true);
@@ -37,6 +47,7 @@ function AuthPage({ register }: { register?: boolean }) {
       navigate("/", { replace: true });
     } catch {}
   };
+  if (slow) return <BootLoader />;
   return (
     <AuthShell
       title={t(register ? "auth.registerTitle" : "auth.loginTitle")}

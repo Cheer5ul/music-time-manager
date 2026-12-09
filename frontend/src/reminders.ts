@@ -3,7 +3,7 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { Preferences } from "@capacitor/preferences";
 import i18n from "./i18n";
-import { useMyTasksQuery } from "./api/hooks";
+import { useMyTasksQuery, usePersonalQuery } from "./api/hooks";
 import type { Task } from "./types";
 import { plannedReminders, reminderOffsets } from "./reminder-plan";
 
@@ -67,15 +67,18 @@ function notificationId(taskId: string, minutes: number) {
   return hash & 0x0fffffff;
 }
 
-function toNativeReminder(task: Task, at: number, minutes: number): NativeReminder {
+/** Title: the task (Android cuts a long one with "…"). Body: project first, then when; personal tasks skip the project. */
+function toNativeReminder(task: Task, at: number, minutes: number, personalId?: string): NativeReminder {
   const time = new Date(task.dueDate).toLocaleTimeString(i18n.language, { hour: "2-digit", minute: "2-digit" });
+  const when =
+    minutes === 0
+      ? i18n.t("reminders.bodyNow", { time })
+      : i18n.t("reminders.body", { lead: leadTimeLabel(minutes), time });
+  const project = task.groupName && task.groupId !== personalId ? task.groupName : null;
   return {
     id: notificationId(task.id, minutes),
-    title: task.title ?? "",
-    body:
-      minutes === 0
-        ? i18n.t("reminders.bodyNow", { time })
-        : i18n.t("reminders.body", { lead: leadTimeLabel(minutes), time }),
+    title: task.title || i18n.t("task.noTitle"),
+    body: project ? `${project} · ${when}` : when,
     at,
   };
 }
@@ -95,10 +98,10 @@ export async function clearReminders() {
   if (isNativeApp) await TaskReminders.clear();
 }
 
-async function reschedule(tasks: Task[], minutes: number) {
+async function reschedule(tasks: Task[], minutes: number, personalId?: string) {
   if (!(await ensureSetUp())) return;
   await TaskReminders.schedule({
-    items: plannedReminders(tasks, minutes, Date.now()).map((r) => toNativeReminder(r.task, r.at, r.minutes)),
+    items: plannedReminders(tasks, minutes, Date.now()).map((r) => toNativeReminder(r.task, r.at, r.minutes, personalId)),
     // A snoozed reminder stays until its task is done, deleted or unassigned.
     openIds: tasks
       .filter((task) => task.status !== "Done")
@@ -116,6 +119,7 @@ export function useTaskReminders(enabled: boolean, signedOut: boolean) {
   const active = enabled && isNativeApp;
   const tasks = useMyTasksQuery(true, active);
   const minutes = useReminderMinutes();
+  const personalId = usePersonalQuery().data?.groupId;
 
   useEffect(() => {
     if (signedOut) void clearReminders().catch(() => undefined);
@@ -123,8 +127,8 @@ export function useTaskReminders(enabled: boolean, signedOut: boolean) {
 
   useEffect(() => {
     if (!active || !tasks.data || minutes === null) return;
-    void reschedule(tasks.data, minutes).catch(() => undefined);
-  }, [active, tasks.data, minutes]);
+    void reschedule(tasks.data, minutes, personalId).catch(() => undefined);
+  }, [active, tasks.data, minutes, personalId]);
 }
 
 /** Android 14+ blocks exact alarms by default; without them a reminder may come a few minutes late. */

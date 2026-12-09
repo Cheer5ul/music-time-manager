@@ -7,9 +7,6 @@ public sealed class FakeTelegramNotificationSender : ITelegramNotificationSender
 {
     public Task SendTextAsync(long chatId, string text, CancellationToken ct = default) => Task.CompletedTask;
 
-    public Task<Result> NotifyUserAsync(Guid userId, CancellationToken ct = default) =>
-        Task.FromResult(Result.Success);
-
     public string BuildStartLink(string token) => $"https://t.me/test_bot?start={token}";
 
     public Task NotifySiteAdminsAsync(BotText text, CancellationToken ct = default) => Task.CompletedTask;
