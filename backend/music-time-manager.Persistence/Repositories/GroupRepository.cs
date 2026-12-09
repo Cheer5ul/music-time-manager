@@ -21,7 +21,8 @@ public class GroupRepository : IGroupRepository
             .AsNoTracking()
             .Where(m => m.UserId == userId && !m.Group.IsPersonal)
             .OrderBy(m => m.JoinedAt)
-            .Select(m => new GroupSummary(m.GroupId, m.Group.Name, m.Role, m.Group.Members.Count, m.Group.CreatedAt))
+            .Select(m => new GroupSummary(m.GroupId, m.Group.Name, m.Role, m.Group.Members.Count, m.Group.CreatedAt,
+                false, m.Group.AvatarVersion))
             .ToListAsync(ct);
     }
 
@@ -30,7 +31,8 @@ public class GroupRepository : IGroupRepository
         return await _dbContext.GroupMembers
             .AsNoTracking()
             .Where(m => m.GroupId == groupId && m.UserId == userId)
-            .Select(m => new GroupSummary(m.GroupId, m.Group.Name, m.Role, m.Group.Members.Count, m.Group.CreatedAt, m.Group.IsPersonal))
+            .Select(m => new GroupSummary(m.GroupId, m.Group.Name, m.Role, m.Group.Members.Count, m.Group.CreatedAt, m.Group.IsPersonal,
+                m.Group.AvatarVersion))
             .FirstOrDefaultAsync(ct);
     }
 
@@ -99,6 +101,40 @@ public class GroupRepository : IGroupRepository
     {
         await _dbContext.Groups.Where(g => g.Id == groupId)
             .ExecuteUpdateAsync(s => s.SetProperty(g => g.Name, name), ct);
+    }
+
+    public async Task<long> SetAvatar(Guid groupId, byte[] data, string contentType, CancellationToken ct)
+    {
+        var version = DateTime.UtcNow.Ticks;
+        var strategy = _dbContext.Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync(ct);
+            await _dbContext.GroupAvatars.Where(a => a.GroupId == groupId).ExecuteDeleteAsync(ct);
+            _dbContext.GroupAvatars.Add(new GroupAvatarEntity { GroupId = groupId, Data = data, ContentType = contentType });
+            await _dbContext.SaveChangesAsync(ct);
+            await _dbContext.Groups.Where(g => g.Id == groupId)
+                .ExecuteUpdateAsync(s => s.SetProperty(g => g.AvatarVersion, version), ct);
+            await transaction.CommitAsync(ct);
+        });
+        _dbContext.ChangeTracker.Clear();
+        return version;
+    }
+
+    public async Task RemoveAvatar(Guid groupId, CancellationToken ct)
+    {
+        await _dbContext.GroupAvatars.Where(a => a.GroupId == groupId).ExecuteDeleteAsync(ct);
+        await _dbContext.Groups.Where(g => g.Id == groupId)
+            .ExecuteUpdateAsync(s => s.SetProperty(g => g.AvatarVersion, (long?)null), ct);
+    }
+
+    public async Task<(byte[] Data, string ContentType)?> GetAvatar(Guid groupId, CancellationToken ct)
+    {
+        var avatar = await _dbContext.GroupAvatars.AsNoTracking()
+            .Where(a => a.GroupId == groupId)
+            .Select(a => new { a.Data, a.ContentType })
+            .FirstOrDefaultAsync(ct);
+        return avatar is null ? null : (avatar.Data, avatar.ContentType);
     }
 
     public async Task Delete(Guid groupId, CancellationToken ct)

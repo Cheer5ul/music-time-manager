@@ -8,7 +8,7 @@ public record CreateInviteRequest(int? ExpiresInDays, int? MaxUses);
 
 public record JoinGroupRequest(string Code);
 
-public record GroupResponse(Guid Id, string Name, GroupRole Role, int MemberCount, DateTime CreatedAt);
+public record GroupResponse(Guid Id, string Name, GroupRole Role, int MemberCount, DateTime CreatedAt, long? AvatarVersion);
 
 public record GroupMemberResponse(Guid UserId, string Username, GroupRole Role, DateTime JoinedAt, long? AvatarVersion);
 

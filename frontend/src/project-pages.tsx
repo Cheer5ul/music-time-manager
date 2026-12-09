@@ -1,11 +1,13 @@
-import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Navigate, Outlet, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
+import axios from "axios";
 import {
   AlertCircle,
   AudioLines,
+  Camera,
   Check,
   CheckCircle2,
   CircleDashed,
@@ -36,13 +38,15 @@ import {
   useMeQuery,
   useMembersQuery,
   useRemoveMemberMutation,
+  useRemoveGroupAvatarMutation,
   useRenameGroupMutation,
   useRevokeInviteMutation,
   useTasksQuery,
+  useUploadGroupAvatarMutation,
   useUserStatsQuery,
 } from "./api/hooks";
-import { cn, formatDate, pageMotion } from "./lib";
-import type { GroupMember, Invite, Task } from "./types";
+import { cn, formatDate, pageMotion, toAvatarBlob } from "./lib";
+import type { Group, GroupMember, Invite, Task } from "./types";
 import { TaskSection, useTaskDialogs } from "./task-list";
 
 const newTask = () => window.dispatchEvent(new CustomEvent("open-new-task"));
@@ -91,7 +95,7 @@ export function ProjectLayout() {
   return (
     <motion.div {...pageMotion} key={groupId}>
       <div className="mb-6 flex flex-col gap-5 sm:flex-row sm:items-center">
-        <ProjectTile id={project.id} name={project.name} size="lg" />
+        <ProjectTile id={project.id} name={project.name} avatarVersion={project.avatarVersion} size="lg" />
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">{project.name}</h1>
           <p className="mt-1 flex items-center gap-2 text-sm text-stone-500 dark:text-neutral-400">
@@ -164,7 +168,7 @@ export function ProjectTasksPage() {
     done: done.length,
     all: tasks.length,
   };
-  const row = { onOpen: open, onRecreate: recreate };
+  const row = { onOpen: open, onRecreate: recreate, releaseBlocks: true };
 
   return (
     <div>
@@ -481,6 +485,64 @@ function Section({ title, text, children, danger }: { title: string; text?: stri
   );
 }
 
+/** Any member may change the project picture (the name stays owner-only). */
+function ProjectPhoto({ project }: { project: Group }) {
+  const { t } = useTranslation();
+  const upload = useUploadGroupAvatarMutation();
+  const removePhoto = useRemoveGroupAvatarMutation();
+  const confirm = useConfirm();
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const pick = async (file: File | undefined) => {
+    if (fileInput.current) fileInput.current.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return toast.error(t("account.notImage"));
+    try {
+      await upload.mutateAsync(await toAvatarBlob(file));
+      toast.success(t("settings.photoSaved"));
+    } catch (error) {
+      toast.error(axios.isAxiosError(error) ? getApiErrorMessage(error) : t("account.notImage"));
+    }
+  };
+  const remove = async () => {
+    if (!(await confirm({ title: t("settings.photoRemoveConfirm"), confirmLabel: t("account.removePhoto") }))) return;
+    try {
+      await removePhoto.mutateAsync();
+    } catch (error) {
+      toast.error(getApiErrorMessage(error));
+    }
+  };
+
+  return (
+    <Section title={t("settings.photoTitle")} text={t("settings.photoText")}>
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+        <div className="relative w-fit">
+          <ProjectTile id={project.id} name={project.name} avatarVersion={project.avatarVersion} size="lg" className="h-20 w-20 text-2xl" />
+          <button
+            onClick={() => fileInput.current?.click()}
+            disabled={upload.isPending}
+            aria-label={t("account.changePhoto")}
+            className="absolute -bottom-1.5 -right-1.5 grid h-8 w-8 place-items-center rounded-full bg-stone-900 text-white shadow-lg ring-4 ring-white transition hover:scale-105 dark:bg-white dark:text-stone-900 dark:ring-neutral-900"
+          >
+            <Camera size={15} />
+          </button>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => fileInput.current?.click()} disabled={upload.isPending}>
+            {upload.isPending ? t("common.saving") : t("account.changePhoto")}
+          </Button>
+          {project.avatarVersion && (
+            <Button variant="ghost" onClick={remove} disabled={removePhoto.isPending} icon={<Trash2 size={15} />}>
+              {t("account.removePhoto")}
+            </Button>
+          )}
+          <input ref={fileInput} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
+        </div>
+      </div>
+    </Section>
+  );
+}
+
 export function ProjectSettingsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -536,6 +598,7 @@ export function ProjectSettingsPage() {
 
   return (
     <div className="max-w-2xl space-y-5">
+      <ProjectPhoto project={project} />
       <Section title={t("settings.nameTitle")} text={isOwner ? t("settings.nameText") : t("settings.nameOwnerOnly")}>
         <form onSubmit={saveName} className="flex flex-col gap-2 sm:flex-row">
           <Input value={value} onChange={(e) => setName(e.target.value)} maxLength={100} disabled={!isOwner} aria-label={t("settings.nameTitle")} />

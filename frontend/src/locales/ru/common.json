@@ -127,6 +127,11 @@
     "inviteTeam": "Пригласить команду"
   },
   "tasks": {
+    "releaseBlock": "Релиз «{{title}}»",
+    "releaseSteps_one": "{{count}} задача",
+    "releaseSteps_few": "{{count}} задачи",
+    "releaseSteps_many": "{{count}} задач",
+    "releaseSteps_other": "{{count}} задачи",
     "title": "Все задачи",
     "description": "Все задачи группы",
     "all": "Все",
@@ -319,6 +324,10 @@
     "nameTitle": "Название",
     "nameText": "Так проект видят все участники.",
     "nameOwnerOnly": "Изменить название может только владелец.",
+    "photoTitle": "Аватарка проекта",
+    "photoText": "Квадратная картинка рядом с названием — в меню и в шапке проекта.",
+    "photoSaved": "Аватарка обновлена",
+    "photoRemoveConfirm": "Убрать аватарку проекта?",
     "saved": "Сохранено",
     "inviteTitle": "Приглашения",
     "inviteText": "Коды приглашений и список участников — на странице «Команда».",

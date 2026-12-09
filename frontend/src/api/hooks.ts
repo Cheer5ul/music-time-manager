@@ -40,6 +40,8 @@ import {
   renameGroup,
   revokeInvite,
   setUserStatus,
+  removeGroupAvatar,
+  uploadGroupAvatar,
 } from "./groups";
 import type { AccountStatus, Me, TaskStatus, User } from "../types";
 import i18n from "../i18n";
@@ -136,6 +138,22 @@ export function useRenameGroupMutation() {
   const g = useGroupId();
   return useMutation({
     mutationFn: (name: string) => renameGroup(g, name),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: groupsKey }),
+  });
+}
+export function useUploadGroupAvatarMutation() {
+  const queryClient = useQueryClient();
+  const g = useGroupId();
+  return useMutation({
+    mutationFn: (image: Blob) => uploadGroupAvatar(g, image),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: groupsKey }),
+  });
+}
+export function useRemoveGroupAvatarMutation() {
+  const queryClient = useQueryClient();
+  const g = useGroupId();
+  return useMutation({
+    mutationFn: () => removeGroupAvatar(g),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: groupsKey }),
   });
 }

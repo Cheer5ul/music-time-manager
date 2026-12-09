@@ -19,6 +19,7 @@ public class MusicTimeManagerDbContext : DbContext
     public DbSet<TelegramLinkTokenEntity> TelegramLinkTokens { get; set; }
     public DbSet<GroupEntity> Groups { get; set; }
     public DbSet<UserAvatarEntity> UserAvatars { get; set; }
+    public DbSet<GroupAvatarEntity> GroupAvatars { get; set; }
     public DbSet<GroupMemberEntity> GroupMembers { get; set; }
     public DbSet<InviteCodeEntity> InviteCodes { get; set; }
     public DbSet<ReleaseEntity> Releases { get; set; }
@@ -47,6 +48,11 @@ public class MusicTimeManagerDbContext : DbContext
         modelBuilder.Entity<UserAvatarEntity>(b =>
         {
             b.HasKey(a => a.UserId);
+            b.Property(a => a.ContentType).HasMaxLength(30).IsRequired();
+        });
+        modelBuilder.Entity<GroupAvatarEntity>(b =>
+        {
+            b.HasKey(a => a.GroupId);
             b.Property(a => a.ContentType).HasMaxLength(30).IsRequired();
         });
         modelBuilder.Entity<RefreshTokenEntity>(b =>

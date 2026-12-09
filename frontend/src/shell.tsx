@@ -41,11 +41,11 @@ function Badge({ count, tone = "violet" }: { count: number; tone?: "violet" | "r
   return (
     <span
       className={cn(
-        "ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none",
+        "ml-auto grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full px-1 text-[10px] font-semibold leading-none tabular-nums",
         tone === "red" ? "bg-red-500 text-white" : "bg-stone-900 text-white dark:bg-neutral-200 dark:text-stone-900",
       )}
     >
-      {count}
+      {count > 9 ? "9+" : count}
     </span>
   );
 }
@@ -162,9 +162,14 @@ function Sidebar() {
   const pending = useAdminUsersQuery("Pending", isAdmin);
   const notifications = useNotificationsQuery();
   // Same rule as the "My tasks" page: personal list plus project tasks assigned to me.
-  const activeMine = (myTasks.data ?? []).filter(
+  const openMine = (myTasks.data ?? []).filter(
     (task) => task.status !== "Done" && (task.groupId === personalId || task.assignees?.some((a) => a.id === me.data?.id)),
-  ).length;
+  );
+  const activeMine = openMine.length;
+  // Per project: open tasks assigned to me there.
+  const mineByProject = new Map<string, number>();
+  for (const task of openMine)
+    if (task.groupId && task.groupId !== personalId) mineByProject.set(task.groupId, (mineByProject.get(task.groupId) ?? 0) + 1);
   const [dialog, setDialog] = useState<"create" | "join" | null>(null);
 
   return (
@@ -220,8 +225,9 @@ function Sidebar() {
           const active = location.pathname.startsWith(`/p/${g.id}`);
           return (
             <Link key={g.id} to={`/p/${g.id}`} className={navItem(active)} aria-current={active ? "page" : undefined}>
-              <ProjectTile id={g.id} name={g.name} size="sm" />
+              <ProjectTile id={g.id} name={g.name} avatarVersion={g.avatarVersion} size="sm" />
               <span className="min-w-0 flex-1 truncate">{g.name}</span>
+              <Badge count={mineByProject.get(g.id) ?? 0} />
             </Link>
           );
         })}

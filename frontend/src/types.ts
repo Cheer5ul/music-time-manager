@@ -24,6 +24,8 @@ export interface Group {
   role: GroupRole;
   memberCount: number;
   createdAt: string;
+  /** Changes on every upload; null/undefined means no project picture. */
+  avatarVersion?: number | null;
 }
 
 export interface GroupMember {

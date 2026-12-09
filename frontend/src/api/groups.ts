@@ -1,4 +1,4 @@
-import { apiClient } from "./client";
+import { apiBaseUrl, apiClient } from "./client";
 import type { AdminUser, AccountStatus, Group, GroupMember, Invite } from "../types";
 
 export const getGroups = async () => (await apiClient.get<Group[]>("/groups")).data;
@@ -7,6 +7,13 @@ export const createGroup = async (name: string) =>
 export const deleteGroup = (g: string) => apiClient.delete<void>(`/groups/${g}`);
 export const renameGroup = (g: string, name: string) =>
   apiClient.patch<void>(`/groups/${g}`, { name });
+export const uploadGroupAvatar = async (g: string, image: Blob) => {
+  const form = new FormData();
+  form.append("file", image, "avatar.webp");
+  return (await apiClient.put<{ avatarVersion: number }>(`/groups/${g}/avatar`, form)).data;
+};
+export const removeGroupAvatar = (g: string) => apiClient.delete<void>(`/groups/${g}/avatar`);
+export const groupAvatarUrl = (g: string, version: number) => `${apiBaseUrl}/groups/${g}/avatar?v=${version}`;
 export const joinGroup = async (code: string) =>
   (await apiClient.post<Group>("/groups/join", { code })).data;
 export const getMembers = async (g: string) =>

@@ -66,6 +66,43 @@ public class GroupController : ControllerBase
         return Ok();
     }
 
+    /// <summary>Any member uploads or replaces the project picture (multipart field "file").</summary>
+    [HttpPut("{groupId:guid}/avatar")]
+    [RequestSizeLimit(1024 * 1024)]
+    public async Task<ActionResult<AvatarResponse>> SetAvatar(Guid groupId, IFormFile file, CancellationToken ct)
+    {
+        using var buffer = new MemoryStream();
+        await file.OpenReadStream().CopyToAsync(buffer, ct);
+        var result = await _groupService.SetAvatar(groupId, ActorId, buffer.ToArray(), ct);
+        if (result.IsFailure) return _failureHandler.HandleFailure(result, HttpContext);
+        return Ok(new AvatarResponse(result.Value));
+    }
+
+    [HttpDelete("{groupId:guid}/avatar")]
+    public async Task<ActionResult> RemoveAvatar(Guid groupId, CancellationToken ct)
+    {
+        var result = await _groupService.RemoveAvatar(groupId, ActorId, ct);
+        if (result.IsFailure) return _failureHandler.HandleFailure(result, HttpContext);
+        return Ok();
+    }
+
+    /// <summary>Project picture for members. URLs carry ?v=version, so the browser may cache them for good.</summary>
+    [HttpGet("{groupId:guid}/avatar")]
+    [DisableRateLimiting]
+    public async Task<ActionResult> GetAvatar(Guid groupId, [FromServices] music_time_manager.Core.Interfaces.IGroupRepository groups,
+        CancellationToken ct)
+    {
+        var access = await _groupService.EnsureMember(groupId, ActorId, ct);
+        if (access.IsFailure) return _failureHandler.HandleFailure(access, HttpContext);
+
+        var avatar = await groups.GetAvatar(groupId, ct);
+        if (avatar is null) return NotFound();
+
+        Response.Headers.CacheControl = "private, max-age=31536000, immutable";
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        return File(avatar.Value.Data, avatar.Value.ContentType);
+    }
+
     [HttpGet("{groupId:guid}/members")]
     public async Task<ActionResult<List<GroupMemberResponse>>> GetMembers(Guid groupId, CancellationToken ct)
     {
@@ -117,7 +154,7 @@ public class GroupController : ControllerBase
         return Ok(ToResponse(result.Value!));
     }
 
-    private static GroupResponse ToResponse(GroupSummary g) => new(g.Id, g.Name, g.Role, g.MemberCount, g.CreatedAt);
+    private static GroupResponse ToResponse(GroupSummary g) => new(g.Id, g.Name, g.Role, g.MemberCount, g.CreatedAt, g.AvatarVersion);
 
     private static InviteResponse ToResponse(InviteCode i) =>
         new(i.Id, i.DisplayCode, i.CreatedAt, i.ExpiresAt, i.MaxUses, i.UsedCount);

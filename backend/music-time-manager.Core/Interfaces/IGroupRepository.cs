@@ -14,6 +14,10 @@ public interface IGroupRepository
     /// <summary>Creates the user's personal list unless it exists; returns its id either way.</summary>
     Task<Guid> EnsurePersonal(Guid userId, CancellationToken ct);
     Task Rename(Guid groupId, string name, CancellationToken ct);
+    /// <returns>The new avatar version.</returns>
+    Task<long> SetAvatar(Guid groupId, byte[] data, string contentType, CancellationToken ct);
+    Task RemoveAvatar(Guid groupId, CancellationToken ct);
+    Task<(byte[] Data, string ContentType)?> GetAvatar(Guid groupId, CancellationToken ct);
     /// <summary>Removes the group with its members, invites and all its tasks.</summary>
     Task Delete(Guid groupId, CancellationToken ct);
 
