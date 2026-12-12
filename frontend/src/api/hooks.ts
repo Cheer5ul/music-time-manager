@@ -163,7 +163,8 @@ export function useDeleteGroupMutation() {
     mutationFn: (groupId: string) => deleteGroup(groupId),
     onSuccess: (_, groupId) => {
       queryClient.removeQueries({ queryKey: ["groups", groupId] });
-      return queryClient.invalidateQueries({ queryKey: groupsKey });
+      // Not awaited: the caller leaves the project page first, or ProjectLayout sees it gone and toasts "not found".
+      void queryClient.invalidateQueries({ queryKey: groupsKey });
     },
   });
 }
@@ -186,12 +187,12 @@ export function useRemoveMemberMutation() {
   const g = useGroupId();
   return useMutation({
     mutationFn: (userId: string) => removeMember(g, userId),
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: membersKey(g) }),
-        queryClient.invalidateQueries({ queryKey: groupsKey }),
-        queryClient.invalidateQueries({ queryKey: tasksKey(g) }),
-      ]),
+    // Not awaited: after leaving, the caller navigates away before the groups refetch drops the project (same as delete).
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: membersKey(g) });
+      void queryClient.invalidateQueries({ queryKey: groupsKey });
+      void queryClient.invalidateQueries({ queryKey: tasksKey(g) });
+    },
   });
 }
 export const useInvitesQuery = (enabled: boolean) => {
