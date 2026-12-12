@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Loader2, WifiOff } from "lucide-react";
+import { WifiOff } from "lucide-react";
 import { Navigate, Outlet, Route, Routes, useParams } from "react-router-dom";
 import { UpdateBanner } from "./app-update";
 import { BootLoader } from "./boot-loader";
@@ -22,15 +22,14 @@ import { isUnauthorized, useGroupsQuery, useMeQuery } from "./api/hooks";
 
 const BOOT_TIME = Date.now();
 
-/** While the screen shows data saved on the device: "loading fresh tasks", or "offline" if the server is out of reach. */
-function CacheBanner({ fetching, failed, fresh }: { fetching: boolean; failed: boolean; fresh: boolean }) {
+/** The server stayed out of reach, so the screen shows data saved on the device. */
+function OfflineBanner() {
   const { t } = useTranslation();
-  if (fresh || (!fetching && !failed)) return null;
   return (
     <div role="status" className="pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 flex justify-center px-4">
       <div className="flex items-center gap-2 rounded-full border border-stone-200 bg-white/95 px-3.5 py-1.5 text-xs font-medium text-stone-600 shadow-sm backdrop-blur dark:border-neutral-800 dark:bg-neutral-900/95 dark:text-neutral-300">
-        {fetching ? <Loader2 size={13} className="animate-spin" /> : <WifiOff size={13} />}
-        {fetching ? t("cache.loading") : t("cache.offline")}
+        <WifiOff size={13} />
+        {t("cache.offline")}
       </div>
     </div>
   );
@@ -52,13 +51,16 @@ function SessionGate() {
     if (signedOut) queryClient.clear();
   }, [signedOut, queryClient]);
   if (signedOut) return <Navigate to="/login" replace />;
+  const fresh = session.dataUpdatedAt >= BOOT_TIME;
+  // The saved copy would look alive but every click waits on the sleeping server: hold the loader until it answers.
+  if (session.data && !fresh && session.isFetching) return <BootLoader />;
   // Keep showing the app while a background refetch fails; a server restart is not a logout.
   if (session.data) {
     if (session.data.status === "Pending") return <PendingScreen />;
     if (session.data.status !== "Approved") return <BlockedScreen />;
     return (
       <>
-        <CacheBanner fetching={session.isFetching} failed={session.isError} fresh={session.dataUpdatedAt >= BOOT_TIME} />
+        {!fresh && session.isError && <OfflineBanner />}
         <Outlet />
       </>
     );
