@@ -364,6 +364,121 @@ namespace music_time_manager.Persistence.Migrations
                     b.ToTable("InviteCodes");
                 });
 
+            modelBuilder.Entity("music_time_manager.Persistence.Entities.LearningEditorEntity", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("LearningEditors");
+                });
+
+            modelBuilder.Entity("music_time_manager.Persistence.Entities.LearningSectionAvatarEntity", b =>
+                {
+                    b.Property<Guid>("SectionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.HasKey("SectionId");
+
+                    b.ToTable("LearningSectionAvatars");
+                });
+
+            modelBuilder.Entity("music_time_manager.Persistence.Entities.LearningSectionEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("AvatarVersion")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("LearningSections");
+                });
+
+            modelBuilder.Entity("music_time_manager.Persistence.Entities.LearningStepEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("SectionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SectionId", "Position");
+
+                    b.ToTable("LearningSteps");
+                });
+
+            modelBuilder.Entity("music_time_manager.Persistence.Entities.LearningVideoEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("BackupUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("StepId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StepId", "Position");
+
+                    b.ToTable("LearningVideos");
+                });
+
             modelBuilder.Entity("music_time_manager.Persistence.Entities.RefreshTokenEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -911,6 +1026,48 @@ namespace music_time_manager.Persistence.Migrations
                     b.Navigation("Group");
                 });
 
+            modelBuilder.Entity("music_time_manager.Persistence.Entities.LearningEditorEntity", b =>
+                {
+                    b.HasOne("music_time_manager.Persistence.Entities.UserEntity", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("music_time_manager.Persistence.Entities.LearningSectionAvatarEntity", b =>
+                {
+                    b.HasOne("music_time_manager.Persistence.Entities.LearningSectionEntity", null)
+                        .WithOne()
+                        .HasForeignKey("music_time_manager.Persistence.Entities.LearningSectionAvatarEntity", "SectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("music_time_manager.Persistence.Entities.LearningStepEntity", b =>
+                {
+                    b.HasOne("music_time_manager.Persistence.Entities.LearningSectionEntity", "Section")
+                        .WithMany("Steps")
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Section");
+                });
+
+            modelBuilder.Entity("music_time_manager.Persistence.Entities.LearningVideoEntity", b =>
+                {
+                    b.HasOne("music_time_manager.Persistence.Entities.LearningStepEntity", "Step")
+                        .WithMany("Videos")
+                        .HasForeignKey("StepId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Step");
+                });
+
             modelBuilder.Entity("music_time_manager.Persistence.Entities.RefreshTokenEntity", b =>
                 {
                     b.HasOne("music_time_manager.Persistence.Entities.UserEntity", "User")
@@ -1085,6 +1242,16 @@ namespace music_time_manager.Persistence.Migrations
             modelBuilder.Entity("music_time_manager.Persistence.Entities.GroupEntity", b =>
                 {
                     b.Navigation("Members");
+                });
+
+            modelBuilder.Entity("music_time_manager.Persistence.Entities.LearningSectionEntity", b =>
+                {
+                    b.Navigation("Steps");
+                });
+
+            modelBuilder.Entity("music_time_manager.Persistence.Entities.LearningStepEntity", b =>
+                {
+                    b.Navigation("Videos");
                 });
 
             modelBuilder.Entity("music_time_manager.Persistence.Entities.ReleaseEntity", b =>

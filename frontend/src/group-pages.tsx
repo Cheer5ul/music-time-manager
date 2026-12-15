@@ -9,6 +9,7 @@ import {
   Check,
   Copy,
   Crown,
+  GraduationCap,
   Hourglass,
   KeyRound,
   LogOut,
@@ -44,6 +45,7 @@ import {
   useTasksQuery,
   useUserStatsQuery,
 } from "./api/hooks";
+import { useLearningEditorsQuery, useSetLearningEditorMutation } from "./api/learning";
 import { cn, formatDate, pageMotion, isTouch } from "./lib";
 import type { AccountStatus, GroupMember, Invite, Task } from "./types";
 
@@ -275,6 +277,8 @@ export function AdminPage() {
   const users = useAdminUsersQuery(tab === "all" ? undefined : tab);
   const setStatus = useSetUserStatusMutation();
   const confirm = useConfirm();
+  const editors = useLearningEditorsQuery(!!me.data?.isSiteAdmin);
+  const setEditor = useSetLearningEditorMutation();
 
   if (me.data && !me.data.isSiteAdmin) return null;
 
@@ -347,6 +351,21 @@ export function AdminPage() {
                         {t("admin.reject")}
                       </Button>
                     )}
+                    {user.status === "Approved" && !user.isSiteAdmin && editors.data && (
+                      <LearningEditorToggle
+                        on={editors.data.includes(user.id)}
+                        disabled={setEditor.isPending}
+                        onChange={(canEdit) =>
+                          setEditor.mutate(
+                            { userId: user.id, canEdit },
+                            {
+                              onSuccess: () => toast.success(t(canEdit ? "admin.learningOn" : "admin.learningOff", { name: user.username })),
+                              onError: (error) => toast.error(getApiErrorMessage(error)),
+                            },
+                          )
+                        }
+                      />
+                    )}
                     {user.status === "Approved" && !user.isSiteAdmin && (
                       <Button variant="ghost" className="px-3 py-1.5" disabled={setStatus.isPending} onClick={() => act(user.id, "ban", user.username)} icon={<Ban size={14} />}>
                         {t("admin.ban")}
@@ -360,6 +379,26 @@ export function AdminPage() {
         </Card>
       )}
     </motion.div>
+  );
+}
+
+/** Lets an approved user edit the site-wide "Learning" catalog; pressed = allowed. */
+function LearningEditorToggle({ on, disabled, onChange }: { on: boolean; disabled: boolean; onChange: (on: boolean) => void }) {
+  const { t } = useTranslation();
+  return (
+    <Button
+      variant="secondary"
+      aria-pressed={on}
+      disabled={disabled}
+      onClick={() => onChange(!on)}
+      icon={on ? <Check size={14} /> : <GraduationCap size={14} />}
+      className={cn(
+        "px-3 py-1.5",
+        on && "border-stone-900 bg-stone-900 text-white hover:bg-stone-700 dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-300",
+      )}
+    >
+      {t(on ? "admin.learningEditor" : "admin.learningGrant")}
+    </Button>
   );
 }
 

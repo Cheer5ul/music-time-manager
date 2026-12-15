@@ -12,7 +12,8 @@
     "projects": "Projects",
     "menu": "Menu",
     "feed": "Feed",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "learning": "Learning"
   },
   "theme": {
     "toLight": "Use light theme",
@@ -300,7 +301,11 @@
       "ban": "{{name}} blocked"
     },
     "badge": "admin",
-    "banTitle": "Block {{name}}?"
+    "banTitle": "Block {{name}}?",
+    "learningGrant": "Let edit Learning",
+    "learningEditor": "Edits learning",
+    "learningOn": "{{name}} can now edit Learning",
+    "learningOff": "{{name}} no longer edits Learning"
   },
   "offline": {
     "title": "Cannot reach the server",
@@ -813,5 +818,63 @@
     "waitingOther": "{{from}} is handing this task to {{to}}, waiting for an answer",
     "badgeTo": "Handing to {{name}}",
     "badgeFree": "No assignee"
+  },
+  "learning": {
+    "title": "Learning",
+    "description": "Video lessons step by step, in the order the work is done.",
+    "doneEditing": "Done",
+    "emptyTitle": "No lessons yet",
+    "emptyEditor": "Create the first section, such as “Mixing”, and add steps with videos to it.",
+    "emptyReader": "Video lessons on mixing, beatmaking and more will appear here.",
+    "addSection": "Add section",
+    "addStep": "Add step",
+    "addVideo": "Add video",
+    "noSteps": "This section has no steps yet.",
+    "noVideos": "No videos for this step yet.",
+    "steps_one": "{{count}} step",
+    "steps_other": "{{count}} steps",
+    "videos_one": "{{count}} video",
+    "videos_other": "{{count}} videos",
+    "play": "Watch “{{title}}”",
+    "link": "Video link",
+    "backupLink": "Backup link",
+    "site": "the site",
+    "openOn": "Open on {{host}}",
+    "watchOn": "Watch on {{host}}",
+    "notLoading": "Not loading? Watch on {{host}}",
+    "badLink": "Paste a YouTube, Rutube or VK Video link.",
+    "linkNote": "The video stays on YouTube, Rutube or VK; we only show the player. The backup link is for people who cannot open the main one.",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "deleteText": "This cannot be undone.",
+    "delete": {
+      "section": "Delete section “{{title}}”?",
+      "step": "Delete step “{{title}}”?",
+      "video": "Delete video “{{title}}”?"
+    },
+    "deleteInside": {
+      "section_one": "Its {{count}} step and all its videos go with it.",
+      "section_other": "Its {{count}} steps and all their videos go with it.",
+      "step_one": "Its {{count}} video goes with it.",
+      "step_other": "Its {{count}} videos go with it."
+    },
+    "new": {
+      "section": "New section",
+      "step": "New step",
+      "video": "New video"
+    },
+    "edit": {
+      "section": "Section",
+      "step": "Step",
+      "video": "Video"
+    },
+    "placeholder": {
+      "section": "For example, Mixing",
+      "step": "For example, Vocal noise cleanup",
+      "video": "For example, Removing noise in iZotope RX",
+      "description": "What this step does and why"
+    },
+    "changePicture": "Change picture",
+    "removePicture": "Remove picture"
   }
 }
