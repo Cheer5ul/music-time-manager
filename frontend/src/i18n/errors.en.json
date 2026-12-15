@@ -84,5 +84,13 @@
   "Handoff.InvalidTarget": "Hand the task to another project member who is not on it yet.",
   "Handoff.AlreadyOffered": "The task is already waiting for an answer from another member.",
   "Handoff.NotFound": "Notification not found.",
-  "Handoff.Stale": "No longer valid: the task was changed or taken meanwhile."
+  "Handoff.Stale": "No longer valid: the task was changed or taken meanwhile.",
+  "Learning.InvalidTitle": "Enter a title (up to 100 characters).",
+  "Learning.InvalidDescription": "The description is too long: up to 1000 characters.",
+  "Learning.InvalidUrl": "Paste a YouTube, Rutube or VK Video link.",
+  "Learning.TooMany": "There are too many items here already.",
+  "Learning.InvalidOrder": "The order is out of date. Refresh the page.",
+  "Learning.NotFound": "This is gone, perhaps deleted. Refresh the page.",
+  "Learning.CannotEdit": "Only the admin and the people the admin allows edit Learning.",
+  "Learning.UserNotFound": "User not found."
 }

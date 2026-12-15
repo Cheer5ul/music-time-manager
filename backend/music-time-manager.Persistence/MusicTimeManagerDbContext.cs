@@ -34,6 +34,11 @@ public class MusicTimeManagerDbContext : DbContext
     public DbSet<BeatEntity> Beats { get; set; }
     public DbSet<BeatCommentEntity> BeatComments { get; set; }
     public DbSet<TaskHandoffEntity> TaskHandoffs { get; set; }
+    public DbSet<LearningSectionEntity> LearningSections { get; set; }
+    public DbSet<LearningStepEntity> LearningSteps { get; set; }
+    public DbSet<LearningVideoEntity> LearningVideos { get; set; }
+    public DbSet<LearningEditorEntity> LearningEditors { get; set; }
+    public DbSet<LearningSectionAvatarEntity> LearningSectionAvatars { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -128,6 +133,40 @@ public class MusicTimeManagerDbContext : DbContext
             b.HasIndex(c => new { c.PostId, c.CreatedAt });
         });
 
+        modelBuilder.Entity<LearningSectionEntity>(b =>
+        {
+            b.HasKey(s => s.Id);
+            b.Property(s => s.Title).HasMaxLength(music_time_manager.Core.Models.LearningRules.MAX_TITLE_LENGTH).IsRequired();
+        });
+        modelBuilder.Entity<LearningStepEntity>(b =>
+        {
+            b.HasKey(s => s.Id);
+            b.Property(s => s.Title).HasMaxLength(music_time_manager.Core.Models.LearningRules.MAX_TITLE_LENGTH).IsRequired();
+            b.Property(s => s.Description).HasMaxLength(music_time_manager.Core.Models.LearningRules.MAX_DESCRIPTION_LENGTH);
+            b.HasOne(s => s.Section).WithMany(x => x.Steps).HasForeignKey(s => s.SectionId).OnDelete(DeleteBehavior.Cascade);
+            b.HasIndex(s => new { s.SectionId, s.Position });
+        });
+        modelBuilder.Entity<LearningVideoEntity>(b =>
+        {
+            b.HasKey(v => v.Id);
+            b.Property(v => v.Title).HasMaxLength(music_time_manager.Core.Models.LearningRules.MAX_TITLE_LENGTH).IsRequired();
+            b.Property(v => v.Url).HasMaxLength(music_time_manager.Core.Models.LearningRules.MAX_URL_LENGTH).IsRequired();
+            b.Property(v => v.BackupUrl).HasMaxLength(music_time_manager.Core.Models.LearningRules.MAX_URL_LENGTH);
+            b.HasOne(v => v.Step).WithMany(x => x.Videos).HasForeignKey(v => v.StepId).OnDelete(DeleteBehavior.Cascade);
+            b.HasIndex(v => new { v.StepId, v.Position });
+        });
+        modelBuilder.Entity<LearningSectionAvatarEntity>(b =>
+        {
+            b.HasKey(a => a.SectionId);
+            b.Property(a => a.ContentType).HasMaxLength(30).IsRequired();
+            b.HasOne<LearningSectionEntity>().WithOne().HasForeignKey<LearningSectionAvatarEntity>(a => a.SectionId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<LearningEditorEntity>(b =>
+        {
+            b.HasKey(e => e.UserId);
+            b.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
         modelBuilder.Entity<BeatEntity>(b =>
         {
             b.HasKey(x => x.Id);

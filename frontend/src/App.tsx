@@ -8,6 +8,7 @@ import { BootLoader } from "./boot-loader";
 import { ThemeInitializer, ThemeToaster } from "./components";
 import { AppShell } from "./shell";
 import { LoginPage, RegisterPage } from "./pages";
+import { LearningPage } from "./learning-page";
 import { AdminPage, BlockedScreen, OfflineScreen, PendingScreen, WelcomePage } from "./group-pages";
 import { ProjectLayout, ProjectMembersPage, ProjectSettingsPage, ProjectTasksPage } from "./project-pages";
 import { CalendarPage, MyTasksPage } from "./home-pages";
@@ -111,6 +112,7 @@ export function App() {
             <Route path="/releases" element={<MyReleasesPage />} />
             <Route path="/releases/:groupId/:releaseId" element={<ReleasePage />} />
             <Route path="/feed" element={<FeedPage />} />
+            <Route path="/learning" element={<LearningPage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/settings" element={<AccountPage />} />
             <Route path="/admin" element={<AdminPage />} />

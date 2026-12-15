@@ -12,6 +12,7 @@ import {
   LogOut,
   Menu,
   Moon,
+  GraduationCap,
   Newspaper,
   Plus,
   Settings,
@@ -194,6 +195,9 @@ function Sidebar() {
         </NavLink>
         <NavLink to="/feed" className={({ isActive }) => navItem(isActive)}>
           <Newspaper size={17} /> {t("nav.feed")}
+        </NavLink>
+        <NavLink to="/learning" className={({ isActive }) => navItem(isActive)}>
+          <GraduationCap size={17} /> {t("nav.learning")}
         </NavLink>
         <NavLink to="/notifications" className={({ isActive }) => navItem(isActive)}>
           <Bell size={17} /> {t("nav.notifications")}
