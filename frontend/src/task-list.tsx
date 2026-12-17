@@ -273,25 +273,42 @@ function groupByRelease(tasks: Task[]): SectionItem[] {
 function ReleaseBlock({ releaseId, title, tasks, ...row }: Omit<RowProps, "task"> & { releaseId: string; title: string; tasks: Task[] }) {
   const { t } = useTranslation();
   const groupId = useGroupId();
+  const [open, setOpen] = useState(true);
   return (
     <motion.div layout initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.18 }}>
       <Card className="overflow-hidden">
-        <Link
-          to={`/p/${groupId}/releases/${releaseId}`}
-          className="flex items-center gap-2 border-b border-stone-100 bg-stone-50/80 px-4 py-2.5 text-sm transition hover:bg-stone-100 dark:border-neutral-800 dark:bg-neutral-800/40 dark:hover:bg-neutral-800"
-        >
-          <Disc3 size={15} className="shrink-0 text-stone-500 dark:text-neutral-400" />
-          <span className="min-w-0 truncate font-semibold">{t("tasks.releaseBlock", { title })}</span>
-          <span className="ml-auto shrink-0 text-xs text-stone-500 dark:text-neutral-400">{t("tasks.releaseSteps", { count: tasks.length })}</span>
-          <ChevronRight size={14} className="shrink-0 text-stone-400" />
-        </Link>
-        <div className="divide-y divide-stone-100 dark:divide-neutral-800">
-          <AnimatePresence initial={false}>
-            {tasks.map((task) => (
-              <TaskRow key={task.id} task={task} inRelease {...row} />
-            ))}
-          </AnimatePresence>
+        <div className={cn("flex items-stretch bg-stone-50/80 text-sm dark:bg-neutral-800/40", open && "border-b border-stone-100 dark:border-neutral-800")}>
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            className="group flex min-w-0 flex-1 items-center gap-2 py-2.5 pl-3 pr-2 text-left transition hover:bg-stone-100 dark:hover:bg-neutral-800"
+          >
+            <ChevronRight size={14} className={cn("shrink-0 text-stone-400 transition group-hover:text-stone-700 dark:group-hover:text-neutral-200", open && "rotate-90")} />
+            <Disc3 size={15} className="shrink-0 text-stone-500 dark:text-neutral-400" />
+            <span className="min-w-0 truncate font-semibold">{t("tasks.releaseBlock", { title })}</span>
+          </button>
+          <Link
+            to={`/p/${groupId}/releases/${releaseId}`}
+            className="flex shrink-0 items-center gap-1 px-4 text-xs text-stone-500 transition hover:bg-stone-100 hover:text-stone-800 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
+          >
+            {t("tasks.releaseSteps", { count: tasks.length })}
+            <ChevronRight size={14} className="shrink-0 text-stone-400" />
+          </Link>
         </div>
+        <AnimatePresence initial={false}>
+          {open && (
+            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+              <div className="divide-y divide-stone-100 dark:divide-neutral-800">
+                <AnimatePresence initial={false}>
+                  {tasks.map((task) => (
+                    <TaskRow key={task.id} task={task} inRelease {...row} />
+                  ))}
+                </AnimatePresence>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </Card>
     </motion.div>
   );
