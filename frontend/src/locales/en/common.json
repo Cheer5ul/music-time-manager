@@ -827,6 +827,8 @@
     "badgeFree": "No assignee"
   },
   "learning": {
+    "tabLessons": "Lessons",
+    "tabCheats": "Cheat sheets",
     "title": "Learning",
     "description": "Video lessons step by step, in the order the work is done.",
     "doneEditing": "Done",
@@ -883,5 +885,79 @@
     },
     "changePicture": "Change picture",
     "removePicture": "Remove picture"
+  },
+  "cheats": {
+    "hz": "Hz",
+    "ms": "ms",
+    "delay": {
+      "title": "Delay and reverb by BPM",
+      "hint": "Enter the track tempo to get delay times in time.",
+      "slower": "Slower",
+      "faster": "Faster",
+      "note": "Note",
+      "straight": "Straight",
+      "dotted": "Dotted",
+      "triplet": "Triplet",
+      "unit": "Times in milliseconds."
+    },
+    "reverb": {
+      "title": "Reverb in time",
+      "small": "Short",
+      "medium": "Medium",
+      "large": "Long",
+      "preDelay": "pre-delay",
+      "hint": "The tail ends right on the beat: a 1/4, 1/2 and whole note minus the pre-delay (1/64)."
+    },
+    "loudness": {
+      "title": "Loudness for platforms",
+      "hint": "The level each platform normalizes a track to.",
+      "platform": "Platform",
+      "note": "Louder is allowed: the platform just turns the track down, but a squashed master ends up quieter and flat. For other platforms aim for −14 LUFS and −1 dBTP."
+    },
+    "freq": {
+      "title": "Frequencies",
+      "hint": "What lives where, and where to look for trouble.",
+      "sub": {
+        "name": "Sub",
+        "text": "Felt more than heard: 808s and the bottom of the bass. Other tracks usually get this range cut."
+      },
+      "low": {
+        "name": "Bass and kick",
+        "text": "Kick punch sits at 60–100 Hz, the bass body above it. Kick and bass shouldn't fight: let one give way."
+      },
+      "mud": {
+        "name": "Mud",
+        "text": "Boominess and murk. If the mix sounds muddy, cut a little here on several tracks."
+      },
+      "mid": {
+        "name": "Mids",
+        "text": "The core of vocals and instruments. 800 Hz–1 kHz is the boxy, nasal zone."
+      },
+      "presence": {
+        "name": "Presence",
+        "text": "Attack and clarity of words. The ear is most sensitive here: too much gets harsh."
+      },
+      "sibilance": {
+        "name": "Sibilance",
+        "text": "\"S\" and \"sh\" sounds and cymbals. Fix it with a de-esser, not EQ on the whole track."
+      },
+      "air": {
+        "name": "Air",
+        "text": "Sparkle and space. A gentle high shelf on vocals sounds expensive — don't overdo it."
+      }
+    },
+    "check": {
+      "title": "Before export",
+      "hint": "Go through the list before handing off the mix.",
+      "gain": "Nothing clips, the master bus peaks around −6 dBFS — headroom for mastering.",
+      "mono": "Checked in mono: bass and vocals don't disappear.",
+      "reference": "Compared with a reference at matched loudness.",
+      "devices": "Listened on a phone, headphones and in a car.",
+      "fresh": "Took a break and listened with fresh ears.",
+      "edges": "Trimmed silence and clicks at the start and end.",
+      "export": "Export: 24-bit WAV, project sample rate, no normalization.",
+      "progress": "{{done}} of {{total}} done",
+      "reset": "Reset"
+    }
   }
 }
