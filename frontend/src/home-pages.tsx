@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { updateTask, updateTaskStatus, type UpdateTaskRequest } from "./api/tasks";
@@ -8,7 +8,7 @@ import { durationLabel, timeRange } from "./date-picker";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, CalendarRange, CheckCircle2, ChevronDown, Circle, ChevronLeft, ChevronRight, CalendarClock, Clock4, List, FolderKanban, Hourglass, Inbox, Lock, Plus, Users } from "lucide-react";
-import { Button, Card, EmptyState, Skeleton } from "./components";
+import { Button, Card, EmptyState, Segmented, Skeleton } from "./components";
 import { useMeQuery, useMyTasksQuery, usePersonalQuery } from "./api/hooks";
 import { cn, colorFor, hueFor, isSameDay, pageMotion } from "./lib";
 import type { Task } from "./types";
@@ -16,32 +16,6 @@ import { TaskSection, useTaskDialogs } from "./task-list";
 
 /** Opens the global new-task dialog, optionally on a given day. */
 export const newTask = (due?: Date) => window.dispatchEvent(new CustomEvent("open-new-task", { detail: { due } }));
-
-function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string; icon?: ReactNode; badge?: number }[]; onChange: (v: T) => void }) {
-  return (
-    // Full width with equal parts on a phone, so labels never wrap onto two lines.
-    <div className="flex w-full rounded-xl bg-stone-200/60 p-1 text-sm dark:bg-neutral-800 sm:inline-flex sm:w-auto">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          onClick={() => onChange(o.value)}
-          className={cn(
-            "inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 transition sm:flex-none sm:px-3",
-            value === o.value ? "bg-white font-medium text-stone-900 shadow-sm dark:bg-neutral-700 dark:text-white" : "text-stone-600 hover:text-stone-900 dark:text-neutral-400 dark:hover:text-neutral-100",
-          )}
-        >
-          {o.icon}
-          {o.label}
-          {!!o.badge && (
-            <span className="rounded-full bg-stone-300/70 px-1.5 text-[11px] leading-[18px] font-medium tabular-nums text-stone-600 dark:bg-neutral-600 dark:text-neutral-200">
-              {o.badge}
-            </span>
-          )}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /** Tasks split into "personal" (private list) and "project" (shared work). */
 function useSplitTasks() {

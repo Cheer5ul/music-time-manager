@@ -4,8 +4,9 @@ import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, Camera, Check, ChevronDown, ExternalLink, GraduationCap, Pencil, Play, Plus, Trash2, X } from "lucide-react";
-import { Button, Card, EmptyState, Input, PageHeader, Skeleton } from "./components";
+import { ArrowDown, ArrowUp, Camera, Check, ChevronDown, ExternalLink, GraduationCap, NotebookPen, Pencil, Play, Plus, Trash2, X } from "lucide-react";
+import { Button, Card, EmptyState, Input, PageHeader, Segmented, Skeleton } from "./components";
+import { Cheatsheets } from "./cheatsheets";
 import { useConfirm } from "./confirm";
 import { cn, isTouch, pageMotion, toAvatarBlob } from "./lib";
 import { getApiErrorMessage } from "./api/client";
@@ -59,6 +60,17 @@ export function LearningPage() {
   const openStep = params.get("step");
   const linked = sections.find((s) => s.steps.some((st) => st.id === openStep)) ?? sections[0];
   const openId = picked === undefined ? linked?.id : picked;
+  // The tab lives in the address too, so "Learning → Cheat sheets" can be linked and survives a reload.
+  const tab = params.get("tab") === "cheats" ? "cheats" : "lessons";
+  const setTab = (next: "lessons" | "cheats") =>
+    setParams(
+      (p) => {
+        if (next === "cheats") p.set("tab", next);
+        else p.delete("tab");
+        return p;
+      },
+      { replace: true },
+    );
 
   const toggleStep = (id: string) =>
     setParams(
@@ -76,6 +88,7 @@ export function LearningPage() {
         title={t("learning.title")}
         description={t("learning.description")}
         action={
+          tab === "lessons" &&
           canEdit &&
           sections.length > 0 && (
             <Button variant={editMode ? "primary" : "secondary"} onClick={() => setEditMode(!editMode)} icon={editMode ? <Check size={15} /> : <Pencil size={15} />}>
@@ -85,7 +98,20 @@ export function LearningPage() {
         }
       />
 
-      {query.isPending ? (
+      <div className="mb-6">
+        <Segmented
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: "lessons", label: t("learning.tabLessons"), icon: <GraduationCap size={14} /> },
+            { value: "cheats", label: t("learning.tabCheats"), icon: <NotebookPen size={14} /> },
+          ]}
+        />
+      </div>
+
+      {tab === "cheats" ? (
+        <Cheatsheets />
+      ) : query.isPending ? (
         <div className="grid gap-3 sm:grid-cols-2">
           <Skeleton className="h-24" />
           <Skeleton className="h-24" />

@@ -254,6 +254,33 @@ export function PageHeader({
   );
 }
 
+/** Pill switch between a few views of one page (tabs). */
+export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string; icon?: ReactNode; badge?: number }[]; onChange: (v: T) => void }) {
+  return (
+    // Full width with equal parts on a phone, so labels never wrap onto two lines.
+    <div className="flex w-full rounded-xl bg-stone-200/60 p-1 text-sm dark:bg-neutral-800 sm:inline-flex sm:w-auto">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          onClick={() => onChange(o.value)}
+          className={cn(
+            "inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 transition sm:flex-none sm:px-3",
+            value === o.value ? "bg-white font-medium text-stone-900 shadow-sm dark:bg-neutral-700 dark:text-white" : "text-stone-600 hover:text-stone-900 dark:text-neutral-400 dark:hover:text-neutral-100",
+          )}
+        >
+          {o.icon}
+          {o.label}
+          {!!o.badge && (
+            <span className="rounded-full bg-stone-300/70 px-1.5 text-[11px] leading-[18px] font-medium tabular-nums text-stone-600 dark:bg-neutral-600 dark:text-neutral-200">
+              {o.badge}
+            </span>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 const readTheme = () => {
   const saved = localStorage.getItem("theme");
   return saved
