@@ -21,8 +21,27 @@ export interface Handoff {
   /** The viewer can accept or decline this offer, or take this dropped task. */
   canRespond: boolean;
 }
+/** What another member did: a new release or track in my project, a mark on my track, a message under my beat. */
+export interface Activity {
+  id: string;
+  kind: "Release" | "Track" | "Note" | "Praise" | "BeatComment";
+  groupId: string;
+  groupName: string;
+  releaseId: string | null;
+  releaseTitle: string | null;
+  /** The release, track or beat it is about. */
+  title: string;
+  /** The comment, for marks and beat messages. */
+  text: string | null;
+  startSeconds: number | null;
+  endSeconds: number | null;
+  actorId: string;
+  actorName: string;
+  createdAt: string;
+}
 export interface Notifications {
   items: Handoff[];
+  activity: Activity[];
   unread: number;
 }
 
@@ -30,7 +49,11 @@ export const notificationsKey = ["me", "notifications"] as const;
 // Under the task's detail key, so the live "tasks" event refreshes it with the task.
 const historyKey = (g: string, taskId: string) => ["groups", g, "tasks", "detail", taskId, "handoffs"] as const;
 
-export const getNotifications = async () => (await apiClient.get<Notifications>("/me/notifications")).data;
+// A server older than the activity list sends none: the app may update before the backend does.
+export const getNotifications = async () => {
+  const data = (await apiClient.get<Notifications>("/me/notifications")).data;
+  return { ...data, activity: data.activity ?? [] };
+};
 
 export const useNotificationsQuery = () => useQuery({ queryKey: notificationsKey, queryFn: getNotifications });
 

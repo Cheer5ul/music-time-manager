@@ -3,11 +3,13 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
-import { ArrowRightLeft, Bell, Check, Hand, UserRoundCheck, X } from "lucide-react";
+import { ArrowRightLeft, Bell, Check, Disc3, Flame, Hand, MessageSquare, Music, PenLine, UserRoundCheck, X } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Avatar, Button, Card, EmptyState, PageHeader, Skeleton } from "./components";
 import { getApiErrorMessage } from "./api/client";
 import { GroupProvider, useGroupId, useMeQuery, useMembersQuery } from "./api/hooks";
 import {
+  type Activity,
   type Handoff,
   type HandoffAction,
   useHandoffHistoryQuery,
@@ -18,6 +20,7 @@ import {
 import { useConfirm } from "./confirm";
 import { cn, dueLabel } from "./lib";
 import { TaskDetailsModal } from "./task-details";
+import { formatTime } from "./track-pages";
 import type { Task } from "./types";
 
 /** Who did the latest thing to a handoff: its author while open or withdrawn, else whoever answered or took it. */
@@ -43,6 +46,49 @@ export function handoffText(h: Handoff, myId: string | undefined, t: TFunction) 
   if (h.state === "Open") return t("handoff.n.drop", v);
   if (h.fromUserId === myId) return t("handoff.n.myDropTaken", v);
   return t(h.toUserId === myId ? "handoff.n.dropTakenByMe" : "handoff.n.dropTaken", v);
+}
+
+/** The activity as news for the viewer: marks and beat messages are always on their own track or beat. */
+export function activityText(a: Activity, t: TFunction) {
+  const at = a.startSeconds == null ? "" : a.endSeconds == null
+    ? formatTime(a.startSeconds)
+    : `${formatTime(a.startSeconds)}–${formatTime(a.endSeconds)}`;
+  return t(`handoff.a.${a.kind}`, { name: a.actorName, title: a.title, release: a.releaseTitle ?? "", at });
+}
+
+/** Where the activity lives: the release page, or the project's beats. */
+export const activityLink = (a: Activity) =>
+  a.kind === "BeatComment" || !a.releaseId ? `/p/${a.groupId}/beats` : `/p/${a.groupId}/releases/${a.releaseId}`;
+
+const activityIcon = {
+  Release: <Disc3 size={13} />,
+  Track: <Music size={13} />,
+  Note: <PenLine size={13} />,
+  Praise: <Flame size={13} />,
+  BeatComment: <MessageSquare size={13} />,
+};
+
+function ActivityCard({ a }: { a: Activity }) {
+  const { t } = useTranslation();
+  return (
+    <Card className="flex gap-3 p-4">
+      <Avatar user={{ id: a.actorId, username: a.actorName }} size="md" className="shrink-0" />
+      <div className="min-w-0 flex-1">
+        <Link to={activityLink(a)} className="text-[15px] leading-6 hover:underline">
+          {activityText(a, t)}
+        </Link>
+        {a.text && (
+          <p className="mt-1 line-clamp-3 whitespace-pre-line break-words border-l-2 border-stone-200 pl-2.5 text-sm text-stone-600 dark:border-neutral-700 dark:text-neutral-300">
+            {a.text}
+          </p>
+        )}
+        <p className="mt-0.5 flex items-center gap-1 text-xs text-stone-500 dark:text-neutral-400">
+          <span className={a.kind === "Praise" ? "text-orange-500" : undefined}>{activityIcon[a.kind]}</span>
+          {a.groupName} · {dueLabel(a.createdAt)}
+        </p>
+      </div>
+    </Card>
+  );
 }
 
 /** One line of the task's handoff history, the same for every viewer. */
@@ -252,6 +298,14 @@ export function HistoryPanel({ items, onClose }: { items: Handoff[]; onClose: ()
   );
 }
 
+/** Handoffs and activity in one list, newest first, the way each list already orders itself. */
+function feed(items: Handoff[], activity: Activity[]) {
+  return [
+    ...items.map((h) => ({ at: h.createdAt, h, a: undefined })),
+    ...activity.map((a) => ({ at: a.createdAt, h: undefined, a })),
+  ].sort((x, y) => Date.parse(y.at) - Date.parse(x.at));
+}
+
 export function NotificationsPage() {
   const { t } = useTranslation();
   const me = useMeQuery().data;
@@ -272,11 +326,13 @@ export function NotificationsPage() {
           <Skeleton className="h-20" />
           <Skeleton className="h-20" />
         </div>
-      ) : !query.data?.items.length ? (
+      ) : !query.data?.items.length && !query.data?.activity.length ? (
         <EmptyState icon={<Bell size={22} />} title={t("handoff.emptyTitle")} text={t("handoff.emptyText")} />
       ) : (
         <div className="space-y-2.5">
-          {query.data.items.map((h) => {
+          {feed(query.data.items, query.data.activity).map(({ h, a }) => {
+            if (a) return <ActivityCard key={`a${a.id}`} a={a} />;
+            if (!h) return null;
             const actor = handoffActor(h);
             const name = actor === h.fromUserId ? h.fromName : (h.toName ?? "");
             return (

@@ -34,7 +34,8 @@ public interface ITrackService
 /// Upload flow: RequestUpload stores a pending version and signs a PUT URL; the browser sends the file straight
 /// to storage; CompleteUpload checks what arrived and only then numbers the version. Pending versions are never listed.
 /// </remarks>
-public class TrackService(ITrackRepository tracks, IReleaseRepository releases, IAudioStorage storage) : ITrackService
+public class TrackService(ITrackRepository tracks, IReleaseRepository releases, IAudioStorage storage,
+    IGroupRepository groups, ITelegramNotificationSender telegram) : ITrackService
 {
     // Storage checks the signature when a PUT starts, so a slow upload may run past this; it only limits reuse.
     private static readonly TimeSpan UploadUrlLifetime = TimeSpan.FromMinutes(10);
@@ -57,6 +58,14 @@ public class TrackService(ITrackRepository tracks, IReleaseRepository releases, 
 
         var id = Guid.NewGuid();
         await tracks.CreateTrack(groupId, releaseId, id, title.Trim(), userId, ct);
+
+        if (await tracks.GetOwner(id, ct) is { } track)
+        {
+            var (name, release) = (BotText.Clip(track.Title), BotText.Clip(track.ReleaseTitle));
+            await telegram.NotifyProjectAsync(groups, groupId, userId, actor => new BotText(
+                $"🎵 {actor} добавил трек «{name}» в релиз «{release}».",
+                $"🎵 {actor} added the track “{name}” to the release “{release}”."), null, ct);
+        }
         return ResultT<Guid>.Success(id);
     }
 
@@ -172,6 +181,22 @@ public class TrackService(ITrackRepository tracks, IReleaseRepository releases, 
 
         var id = Guid.NewGuid();
         await tracks.AddComment(id, versionId, parentId, kind, startSeconds, endSeconds, text.Trim(), userId, ct);
+
+        // Only whoever added the track hears about marks on it.
+        if (await tracks.GetOwner(trackId, ct) is { } track && track.CreatedBy != userId)
+        {
+            var (name, at, words) = (BotText.Clip(track.Title), ProjectNotifications.Moment(startSeconds, endSeconds),
+                BotText.Clip(text, 300));
+            await telegram.NotifyProjectAsync(groups, groupId, userId, actor => parentId is not null
+                ? new BotText($"💬 {actor} ответил в обсуждении трека «{name}» ({at}): {words}",
+                    $"💬 {actor} replied on the track “{name}” ({at}): {words}")
+                : kind == CommentKind.Praise
+                    ? new BotText($"🔥 {actor} отметил классный момент в треке «{name}» ({at}): {words}",
+                        $"🔥 {actor} marked a great moment in the track “{name}” ({at}): {words}")
+                    : new BotText($"📝 {actor} оставил замечание к треку «{name}» ({at}): {words}",
+                        $"📝 {actor} left a note on the track “{name}” ({at}): {words}"),
+                track.CreatedBy, ct);
+        }
         return ResultT<Guid>.Success(id);
     }
 

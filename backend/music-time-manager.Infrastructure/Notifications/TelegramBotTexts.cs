@@ -26,10 +26,10 @@ public static class TelegramBotTexts
         : "✅ Telegram привязан к вашему аккаунту TrackFlow. Сюда будут приходить уведомления.\n\nЯзык можно сменить кнопками ниже или командой /language.";
 
     public static string Help(string lang, bool linked) => lang == En
-        ? "🎵 The TrackFlow bot sends you notifications: new tasks, task handoffs and sign-up requests.\n\n"
+        ? "🎵 The TrackFlow bot sends you notifications: new tasks, task handoffs, new releases and tracks, marks on your tracks and comments under your beats.\n\n"
           + (linked ? "✅ Your account is linked." : "Not linked yet: open the Telegram link from your TrackFlow profile.")
           + "\n\n/help — this help\n/language — change the language"
-        : "🎵 Бот TrackFlow присылает уведомления: новые задания, передачи заданий и заявки на регистрацию.\n\n"
+        : "🎵 Бот TrackFlow присылает уведомления: новые задания, передачи заданий, новые релизы и треки, замечания к вашим трекам и комментарии к вашим битам.\n\n"
           + (linked ? "✅ Аккаунт привязан." : "Аккаунт ещё не привязан: откройте ссылку на Telegram из профиля в TrackFlow.")
           + "\n\n/help — эта справка\n/language — сменить язык";
 

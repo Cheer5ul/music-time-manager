@@ -11,6 +11,11 @@ public interface ITaskHandoffRepository
     Task<List<TaskHandoffRow>> GetForTask(Guid taskId, Guid viewerId, CancellationToken ct);
     /// <summary>Handoffs addressed to the user or answering theirs, newest first.</summary>
     Task<List<TaskHandoffRow>> GetInbox(Guid userId, DateTime since, int count, CancellationToken ct);
+    /// <summary>
+    /// What other members did since the user joined each project: new releases and tracks, marks on the user's
+    /// tracks, messages under the user's beats. Newest first.
+    /// </summary>
+    Task<List<ActivityRow>> GetActivity(Guid userId, DateTime since, int count, CancellationToken ct);
     Task<bool> HasOpenOffer(Guid taskId, Guid fromUserId, CancellationToken ct);
 
     Task AddOffer(Guid handoffId, Guid taskId, Guid fromUserId, Guid toUserId, CancellationToken ct);
