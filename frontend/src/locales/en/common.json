@@ -786,10 +786,17 @@
     "history_one": "Handoff history ({{count}})",
     "history_other": "Handoff history ({{count}})",
     "title": "Notifications",
-    "description": "Tasks handed to you and tasks someone gave up in your projects",
+    "description": "New releases and tracks in your projects, notes on your tracks, comments on your beats and task handoffs",
     "emptyTitle": "Nothing yet",
-    "emptyText": "Tasks handed to you and tasks someone gave up in your projects show up here.",
+    "emptyText": "New releases and tracks in your projects, notes and great moments on your tracks, comments on your beats and task handoffs show up here.",
     "open": "Open",
+    "a": {
+      "Release": "{{name}} created the release “{{title}}”",
+      "Track": "{{name}} added the track “{{title}}” to the release “{{release}}”",
+      "Note": "{{name}} left a note on your track “{{title}}” at {{at}}",
+      "Praise": "{{name}} marked a great moment in your track “{{title}}” at {{at}}",
+      "BeatComment": "{{name}} commented on your beat “{{title}}”"
+    },
     "n": {
       "offerToMe": "{{from}} handed you the task “{{task}}”",
       "offerToMeAccepted": "You accepted “{{task}}” from {{from}}",

@@ -26,7 +26,8 @@ public interface IReleaseService
 /// Steps are tasks, but release screens edit them here: a step may be dated in the past
 /// (work already done before the release was planned), which the plain task endpoints refuse.
 /// </remarks>
-public class ReleaseService(IReleaseRepository releases, IAudioStorage storage) : IReleaseService
+public class ReleaseService(IReleaseRepository releases, IAudioStorage storage, IGroupRepository groups,
+    ITelegramNotificationSender telegram) : IReleaseService
 {
     public Task<List<ReleaseSummary>> GetForGroup(Guid groupId, CancellationToken ct) =>
         releases.GetForGroup(groupId, ct);
@@ -48,6 +49,11 @@ public class ReleaseService(IReleaseRepository releases, IAudioStorage storage) 
         var id = Guid.NewGuid();
         await releases.Create(groupId, id, title.Trim(), releaseDate, createdBy,
             steps.Select(s => s with { Title = s.Title.Trim() }).ToList(), ct);
+
+        var name = BotText.Clip(title);
+        await telegram.NotifyProjectAsync(groups, groupId, createdBy, actor => new BotText(
+            $"💿 {actor} создал релиз «{name}» (выход {releaseDate:dd.MM.yyyy}).",
+            $"💿 {actor} created the release “{name}” (out {releaseDate:yyyy-MM-dd})."), null, ct);
         return ResultT<Guid>.Success(id);
     }
 

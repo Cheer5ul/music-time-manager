@@ -294,6 +294,45 @@ public class TrackTests(ApiFactory factory)
         Assert.NotNull(edited.EditedAt);
     }
 
+    private record Activity(Guid Id, string Kind, string Title, string? Text, string ActorName);
+    private record Inbox(List<Activity> Activity, int Unread);
+
+    [Fact]
+    public async Task Members_hear_about_new_releases_and_tracks_and_authors_about_marks()
+    {
+        // Made before the mate joins: not news to them.
+        var ctx = await CreateTrack();
+        var v1 = await Upload(ctx, Wav(""));
+        var invite = await (await ctx.Client.PostAsJsonAsync($"/groups/{ctx.GroupId}/invites", new { })).Content.ReadFromJsonAsync<Invite>();
+        var mate = await factory.CreateApprovedClient();
+        Assert.Equal(HttpStatusCode.OK, (await mate.PostAsJsonAsync("/groups/join", new { code = invite!.Code })).StatusCode);
+
+        var release = await mate.PostAsJsonAsync($"/groups/{ctx.GroupId}/releases",
+            new { title = "B-sides", releaseDate = DateTime.UtcNow.AddDays(40) });
+        var mateCtx = ctx with { Client = mate, ReleaseId = (await release.Content.ReadFromJsonAsync<Created>())!.Id };
+        var track = await mate.PostAsJsonAsync(mateCtx.Tracks, new { title = "Outro" });
+        mateCtx = mateCtx with { TrackId = (await track.Content.ReadFromJsonAsync<Created>())!.Id };
+        var v2 = await Upload(mateCtx, Wav("b"));
+
+        await mate.PostAsJsonAsync($"{ctx.Track}/comments", new { versionId = v1, startSeconds = 20.0, endSeconds = 28.0, text = "Great drop", kind = "Praise" });
+        // The author's own mark on their track is not news to them.
+        await ctx.Client.PostAsJsonAsync($"{ctx.Track}/comments", new { versionId = v1, startSeconds = 5.0, text = "Fix intro" });
+        await ctx.Client.PostAsJsonAsync($"{mateCtx.Track}/comments", new { versionId = v2, startSeconds = 5.0, text = "Too loud" });
+
+        var owner = (await ctx.Client.GetFromJsonAsync<Inbox>("/me/notifications"))!;
+        Assert.Equal(["Praise", "Track", "Release"], owner.Activity.Select(a => a.Kind));
+        Assert.Equal(("Intro", "Great drop", 3), (owner.Activity[0].Title, owner.Activity[0].Text, owner.Unread));
+        await ctx.Client.PostAsync("/me/notifications/seen", null);
+        Assert.Equal(0, (await ctx.Client.GetFromJsonAsync<Inbox>("/me/notifications"))!.Unread);
+
+        var mates = (await mate.GetFromJsonAsync<Inbox>("/me/notifications"))!;
+        Assert.Equal(("Note", "Outro", "Too loud"), (Assert.Single(mates.Activity).Kind, mates.Activity[0].Title, mates.Activity[0].Text));
+
+        // Deleting the track takes its marks out of the notifications.
+        Assert.Equal(HttpStatusCode.OK, (await mate.DeleteAsync(mateCtx.Track)).StatusCode);
+        Assert.Empty((await mate.GetFromJsonAsync<Inbox>("/me/notifications"))!.Activity);
+    }
+
     [Fact]
     public async Task Deleting_a_track_or_its_release_removes_the_files()
     {

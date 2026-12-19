@@ -117,6 +117,10 @@ public class TrackRepository(MusicTimeManagerDbContext db) : ITrackRepository
         ToComments(CommentsOf(groupId, releaseId, trackId).OrderBy(c => c.StartSeconds).ThenBy(c => c.CreatedAt))
             .ToListAsync(ct);
 
+    public Task<TrackOwner?> GetOwner(Guid trackId, CancellationToken ct) =>
+        db.Tracks.AsNoTracking().Where(t => t.Id == trackId)
+            .Select(t => new TrackOwner(t.Title, t.Release.Title, t.CreatedBy)).FirstOrDefaultAsync(ct);
+
     public Task<TrackComment?> GetComment(Guid groupId, Guid releaseId, Guid trackId, Guid commentId,
         CancellationToken ct) =>
         ToComments(CommentsOf(groupId, releaseId, trackId).Where(c => c.Id == commentId)).FirstOrDefaultAsync(ct);

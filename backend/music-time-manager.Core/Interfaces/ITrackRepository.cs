@@ -13,6 +13,7 @@ public interface ITrackRepository
     Task<int> CountTracks(Guid groupId, Guid releaseId, CancellationToken ct);
     Task<bool> TrackExists(Guid groupId, Guid releaseId, Guid trackId, CancellationToken ct);
     Task CreateTrack(Guid groupId, Guid releaseId, Guid trackId, string title, Guid createdBy, CancellationToken ct);
+    Task<TrackOwner?> GetOwner(Guid trackId, CancellationToken ct);
     Task<bool> RenameTrack(Guid groupId, Guid releaseId, Guid trackId, string title, CancellationToken ct);
     /// <summary>Removes the track with its versions and comments.</summary>
     Task<bool> DeleteTrack(Guid groupId, Guid releaseId, Guid trackId, CancellationToken ct);

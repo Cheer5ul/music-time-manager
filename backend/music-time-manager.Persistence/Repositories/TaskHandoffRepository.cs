@@ -49,6 +49,61 @@ public class TaskHandoffRepository(MusicTimeManagerDbContext db) : ITaskHandoffR
         return ToRows(handoffs, userId).ToListAsync(ct);
     }
 
+    public async Task<List<ActivityRow>> GetActivity(Guid userId, DateTime since, int count, CancellationToken ct)
+    {
+        // Only projects I am in now, and only what happened after I joined: a newcomer is not flooded with history.
+        var mine = db.GroupMembers.Where(m => m.UserId == userId && !m.Group.IsPersonal);
+
+        var releases = await (
+            from r in db.Releases.AsNoTracking()
+            join m in mine on r.GroupId equals m.GroupId
+            join u in db.Users on r.CreatedBy equals u.Id into us
+            from u in us.DefaultIfEmpty()
+            where r.CreatedBy != userId && r.CreatedAt >= since && r.CreatedAt >= m.JoinedAt
+            orderby r.CreatedAt descending
+            select new ActivityRow(r.Id, ActivityKind.Release, r.GroupId, m.Group.Name, r.Id, r.Title, r.Title,
+                null, null, null, r.CreatedBy, u == null ? "" : u.UserName, r.CreatedAt)
+        ).Take(count).ToListAsync(ct);
+
+        var tracks = await (
+            from t in db.Tracks.AsNoTracking()
+            join m in mine on t.GroupId equals m.GroupId
+            join u in db.Users on t.CreatedBy equals u.Id into us
+            from u in us.DefaultIfEmpty()
+            where t.CreatedBy != userId && t.CreatedAt >= since && t.CreatedAt >= m.JoinedAt
+            orderby t.CreatedAt descending
+            select new ActivityRow(t.Id, ActivityKind.Track, t.GroupId, m.Group.Name, t.ReleaseId, t.Release.Title,
+                t.Title, null, null, null, t.CreatedBy, u == null ? "" : u.UserName, t.CreatedAt)
+        ).Take(count).ToListAsync(ct);
+
+        var marks = await (
+            from c in db.TrackComments.AsNoTracking()
+            join m in mine on c.Version.Track.GroupId equals m.GroupId
+            join u in db.Users on c.AuthorId equals u.Id into us
+            from u in us.DefaultIfEmpty()
+            where c.Version.Track.CreatedBy == userId && c.AuthorId != userId && c.CreatedAt >= since
+            orderby c.CreatedAt descending
+            select new ActivityRow(c.Id, c.Kind == CommentKind.Praise ? ActivityKind.Praise : ActivityKind.Note,
+                c.Version.Track.GroupId, m.Group.Name, c.Version.Track.ReleaseId, c.Version.Track.Release.Title,
+                c.Version.Track.Title, c.Text, c.StartSeconds, c.EndSeconds, c.AuthorId,
+                u == null ? "" : u.UserName, c.CreatedAt)
+        ).Take(count).ToListAsync(ct);
+
+        var beatComments = await (
+            from c in db.BeatComments.AsNoTracking()
+            join m in mine on c.Beat.GroupId equals m.GroupId
+            join u in db.Users on c.AuthorId equals u.Id into us
+            from u in us.DefaultIfEmpty()
+            where c.Beat.UploadedBy == userId && c.AuthorId != userId && c.CreatedAt >= since
+            orderby c.CreatedAt descending
+            select new ActivityRow(c.Id, ActivityKind.BeatComment, c.Beat.GroupId, m.Group.Name, null, null,
+                c.Beat.Title, c.Text, null, null, c.AuthorId, u == null ? "" : u.UserName, c.CreatedAt)
+        ).Take(count).ToListAsync(ct);
+
+        return releases.Concat(tracks).Concat(marks).Concat(beatComments)
+            .OrderByDescending(a => a.CreatedAt).Take(count).ToList();
+    }
+
     public Task<bool> HasOpenOffer(Guid taskId, Guid fromUserId, CancellationToken ct) =>
         db.TaskHandoffs.AnyAsync(h => h.TaskId == taskId && h.FromUserId == fromUserId
                                       && h.Kind == HandoffKind.Offer && h.State == HandoffState.Open, ct);

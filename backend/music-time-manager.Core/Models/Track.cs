@@ -27,6 +27,9 @@ public record TrackComment(Guid Id, Guid VersionId, int VersionNumber, Guid? Par
 public record TrackVersionFile(Guid Id, Guid TrackId, string ObjectKey, string FileName, string ContentType,
     long SizeBytes, bool Ready, double DurationSeconds, float[]? Peaks);
 
+/// <summary>Who added the track and where it sits: what its notifications need.</summary>
+public record TrackOwner(string Title, string ReleaseTitle, Guid CreatedBy);
+
 public record UploadTicket(Guid VersionId, string UploadUrl, string ContentType);
 
 public record PlaybackInfo(string Url, string DownloadUrl, double DurationSeconds, float[] Peaks);

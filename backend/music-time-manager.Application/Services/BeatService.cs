@@ -28,7 +28,8 @@ public interface IBeatService
 /// Free beats of a project, waiting for someone to write on them. Upload flow as with track versions:
 /// AddBeat stores a pending beat and signs a PUT URL, CompleteUpload checks what arrived and only then lists it.
 /// </remarks>
-public class BeatService(IBeatRepository beats, IFeedRepository feed, IAudioStorage storage) : IBeatService
+public class BeatService(IBeatRepository beats, IFeedRepository feed, IAudioStorage storage, IGroupRepository groups,
+    ITelegramNotificationSender telegram) : IBeatService
 {
     private static readonly TimeSpan UploadUrlLifetime = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan PlayUrlLifetime = TimeSpan.FromHours(2);
@@ -182,10 +183,19 @@ public class BeatService(IBeatRepository beats, IFeedRepository feed, IAudioStor
     {
         if (string.IsNullOrWhiteSpace(text) || text.Trim().Length > BeatRules.MAX_DISCUSSION_LENGTH)
             return ResultT<Guid>.Failures([BeatErrors.InvalidMessage(BeatRules.MAX_DISCUSSION_LENGTH)]);
-        if (await beats.GetFile(groupId, beatId, ct) is not { Ready: true })
+        if (await beats.GetFile(groupId, beatId, ct) is not { Ready: true } beat)
             return ResultT<Guid>.Failures([BeatErrors.NotFound(beatId)]);
         var id = Guid.NewGuid();
         await beats.AddComment(id, beatId, userId, text.Trim(), ct);
+
+        // Only whoever uploaded the beat hears about messages under it.
+        if (beat.UploadedBy != userId)
+        {
+            var (name, words) = (BotText.Clip(beat.Title), BotText.Clip(text, 300));
+            await telegram.NotifyProjectAsync(groups, groupId, userId, actor => new BotText(
+                $"💬 {actor} прокомментировал бит «{name}»: {words}",
+                $"💬 {actor} commented on the beat “{name}”: {words}"), beat.UploadedBy, ct);
+        }
         return ResultT<Guid>.Success(id);
     }
 

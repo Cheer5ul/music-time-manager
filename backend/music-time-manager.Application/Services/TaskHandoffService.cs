@@ -8,7 +8,8 @@ using Task = System.Threading.Tasks.Task;
 
 namespace music_time_manager.Application.Services;
 
-public record Notifications(List<TaskHandoffRow> Items, int Unread);
+/// <summary>Items: task handoffs. Activity: releases, tracks and comments by others. Unread counts both.</summary>
+public record Notifications(List<TaskHandoffRow> Items, List<ActivityRow> Activity, int Unread);
 
 public interface ITaskHandoffService
 {
@@ -153,12 +154,15 @@ public class TaskHandoffService(
 
     public async Task<Notifications> GetNotifications(Guid userId, CancellationToken ct)
     {
-        var items = await handoffs.GetInbox(userId, DateTime.UtcNow - InboxAge, INBOX_SIZE, ct);
+        var since = DateTime.UtcNow - InboxAge;
+        var items = await handoffs.GetInbox(userId, since, INBOX_SIZE, ct);
+        var activity = await handoffs.GetActivity(userId, since, INBOX_SIZE, ct);
         var seenAt = await handoffs.GetSeenAt(userId, ct) ?? DateTime.MinValue;
         // The user's own answers are not news to them.
         var unread = items.Count(h => (h.ResolvedAt ?? h.CreatedAt) > seenAt
-                                      && (h.State is HandoffState.Open or HandoffState.Cancelled ? h.FromUserId : h.ToUserId) != userId);
-        return new Notifications(items, unread);
+                                      && (h.State is HandoffState.Open or HandoffState.Cancelled ? h.FromUserId : h.ToUserId) != userId)
+                     + activity.Count(a => a.CreatedAt > seenAt);
+        return new Notifications(items, activity, unread);
     }
 
     public Task MarkSeen(Guid userId, CancellationToken ct) => handoffs.SetSeenAt(userId, DateTime.UtcNow, ct);
