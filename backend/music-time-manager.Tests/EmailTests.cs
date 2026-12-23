@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using music_time_manager.Core.Models;
@@ -177,6 +178,25 @@ public class EmailTests(ApiFactory factory)
 
         await AssertError("Email.SendFailed", await client.PostAsJsonAsync("/auth/email/code", new { email }));
         await AssertError("Email.SendFailed", await client.PostAsJsonAsync("/auth/email/code", new { email }));
+    }
+
+    [Fact]
+    public async Task Email_limit_counts_an_ipv6_network_as_one_visitor()
+    {
+        await using var limited = factory.WithWebHostBuilder(b => b.UseSetting("RateLimiting:Enabled", "true"));
+        var client = limited.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
+        async Task<HttpStatusCode> Send(string ip)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, "/auth/email/code")
+                { Content = JsonContent.Create(new { email = UniqueEmail() }) };
+            request.Headers.Add("X-Requested-With", "XMLHttpRequest");
+            request.Headers.Add("CF-Connecting-IP", ip);
+            return (await client.SendAsync(request)).StatusCode;
+        }
+
+        for (var i = 1; i <= 10; i++) Assert.Equal(HttpStatusCode.OK, await Send($"2001:db8:1:2::{i}"));
+        Assert.Equal(HttpStatusCode.TooManyRequests, await Send("2001:db8:1:2::99"));
+        Assert.Equal(HttpStatusCode.OK, await Send("2001:db8:1:3::1"));
     }
 
     [Theory]

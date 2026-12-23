@@ -181,7 +181,7 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("email", httpContext => !rateLimitingEnabled
         ? RateLimitPartition.GetNoLimiter("disabled")
         : RateLimitPartition.GetFixedWindowLimiter(
-            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            RegistrationIpGuard.Key(httpContext.Connection.RemoteIpAddress),
             _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 10,
