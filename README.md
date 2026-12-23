@@ -6,8 +6,7 @@
 
 **From the first beat to release day, in one place.**
 
-TrackFlow is a workspace for small music teams. Plan a release, upload mixes,<br>
-leave notes right on the waveform and always know who does what next.
+A workspace for small music teams: releases, mixes, notes and tasks.
 
 [![Backend tests](https://github.com/Cheer5ul/music-time-manager/actions/workflows/backend-tests.yml/badge.svg?branch=main)](https://github.com/Cheer5ul/music-time-manager/actions/workflows/backend-tests.yml)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
@@ -17,7 +16,7 @@ leave notes right on the waveform and always know who does what next.
 
 ### [Open the live app →](https://music-time-manager-1.onrender.com/)
 
-[Features](#features) · [Run it locally](#run-it-locally) · [How it is built](#how-it-is-built) · [Docs](#documentation) · [Roadmap](#roadmap)
+[Features](#features) · [Run it locally](#run-it-locally) · [How it is built](#how-it-is-built)
 
 <br>
 
@@ -30,30 +29,22 @@ leave notes right on the waveform and always know who does what next.
 
 ## Why it exists
 
-A small team usually makes a record across a group chat, a cloud folder and somebody's memory. Files are called `final_final2.wav`, feedback sounds like "the vocal is quiet somewhere in the middle", and nobody remembers when the cover was due.
-
 | Without TrackFlow | With TrackFlow |
 |---|---|
 | "Which file is the latest mix?" | Every track keeps its versions: `v1`, `v2`, `v3` |
-| "It's too loud around the second chorus" | A note on `1:57–2:15`; click it and hear exactly that part |
-| "When is mastering due?" | Each release step has a date and shows up in the calendar |
-| "I thought you were doing it" | Tasks have assignees, reminders and a "can't do it" button |
+| "It's too loud around the second chorus" | A note on `1:57–2:15`: click it and listen |
+| "When is mastering due?" | Every step has a date in the calendar |
+| "I thought you were doing it" | Tasks show who does what, and by when |
 
 ## Features
 
-### Notes on the waveform
-
-Drag across the waveform and write what you hear. Notes have replies and a "fixed" mark, and a great moment can be marked too. Switch between mixes and playback continues from the same second, so comparing two versions takes one click.
-
-WAV, FLAC and AIFF files are compressed to MP3 in your browser before upload: a 40 MB WAV becomes about 7 MB.
-
-### Releases, step by step
-
-Beat → Recording → Mixing → Mastering → Cover → Release. Rename the steps, drag them into your own order and tick them off. Move the release date, and all unfinished steps move with it. Releases can belong to a project or only to you.
+- **Notes on the waveform.** Drag across a part and write what you hear.
+- **Mix versions.** Switch between them without losing your place.
+- **Releases by steps.** Move the release date, and unfinished steps move with it.
 
 ### Tasks and calendar
 
-Your tasks from all projects sit next to your personal list. Tasks can have subtasks, a duration and several people. If you can't do one, offer it to a teammate instead of letting it go overdue.
+Everything you have to do, from all projects, in one place.
 
 <p align="center">
   <img src="docs/screenshots/v3/calendar.webp" width="850" alt="A month calendar with tasks and release steps, and the list for the selected day">
@@ -61,7 +52,7 @@ Your tasks from all projects sit next to your personal list. Tasks can have subt
 
 ### Beats that don't get lost
 
-Every project has a shelf of beats. Search by name, tempo or key, listen in the list, and take a beat so nobody else writes on it.
+Search by name, tempo or key, listen, and take the one you want.
 
 <p align="center">
   <img src="docs/screenshots/v3/beats.webp" width="850" alt="The beats tab: search, filters by tempo and key, and an open player">
@@ -79,8 +70,8 @@ Every project has a shelf of beats. Search by name, tempo or key, listen in the 
     <td valign="top"><img src="docs/screenshots/v3/learning.webp" alt="Cheat sheets: delay times by tempo and a frequency guide"></td>
   </tr>
   <tr>
-    <td valign="top">Share a rough mix, a studio video or the finished cover with everyone on TrackFlow. Likes and comments included.</td>
-    <td valign="top">Video lessons in the order the work is done, plus cheat sheets: delay and reverb times for your tempo, frequencies, loudness.</td>
+    <td valign="top">Share a mix, a video or a cover.</td>
+    <td valign="top">Video lessons and mixing cheat sheets.</td>
   </tr>
 </table>
 
@@ -91,20 +82,25 @@ Every project has a shelf of beats. Search by name, tempo or key, listen in the 
     <td width="270"><img src="docs/screenshots/v3/phone-track.webp" width="250" alt="A track with notes on a phone"></td>
     <td width="270"><img src="docs/screenshots/v3/phone-tasks.webp" width="250" alt="My tasks on a phone in the dark theme"></td>
     <td valign="top">
-      The site works on any phone. The Android app adds:
+      <b>Android app</b>
       <br><br>
-      <b>Reminders on time.</b> The phone sets them itself, so they don't depend on the server. Snooze right from the notification.
+      Reminders that arrive on time
       <br><br>
-      <b>Offline viewing.</b> Your last tasks open without a connection.
+      Tasks open without a connection
       <br><br>
-      <b>Built-in updates.</b> The app offers the new version by itself.
+      Updates from inside the app
     </td>
   </tr>
 </table>
 
-**Also inside:** live updates without a reload · notifications in the app and in Telegram · invite codes · light and dark themes · English and Russian.
+**Also inside:** live updates · Telegram notifications · dark theme · English and Russian.
 
 ## Run it locally
+
+<details>
+<summary><b>Show the steps</b></summary>
+
+<br>
 
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download), [Node.js](https://nodejs.org/) and Docker.
 
@@ -139,13 +135,9 @@ npm run dev
 
 **4. Create your account.** Open <http://127.0.0.1:5173> and sign up as `admin`. No email is sent locally: the code is printed in the API console. Then restart the API once, and this account becomes the site admin, who approves everyone else.
 
-> [!NOTE]
-> With the placeholder Telegram token the API logs "Telegram is unavailable". That is expected, everything else works. Uploading tracks, beats and media needs file storage, see below.
+With the placeholder Telegram token the API logs "Telegram is unavailable". That is expected, everything else works. Uploading tracks, beats and media needs file storage, see below.
 
-<details>
-<summary><b>Optional settings: file storage, Telegram, email</b></summary>
-
-<br>
+**Optional settings**
 
 Set them with `dotnet user-secrets` as above, or as environment variables with `__` instead of `:`.
 
@@ -156,23 +148,16 @@ Set them with `dotnet user-secrets` as above, or as environment variables with `
 | `Email:ApiKey`, `Email:From` | Real emails through [Brevo](https://www.brevo.com/). Required in production: sign-up codes are sent by email |
 | `VITE_API_URL` (in `frontend/.env`) | The API address, if it is not `https://localhost:7075` |
 
-</details>
-
-<details>
-<summary><b>Run the tests</b></summary>
-
-<br>
-
-Docker must be running: the tests start their own PostgreSQL and MinIO containers.
+**Run the tests** (Docker must be running)
 
 ```sh
 cd backend
 dotnet test
 ```
 
-</details>
+Swagger UI: <https://localhost:7075/swagger>
 
-With the API running, Swagger UI is at <https://localhost:7075/swagger>.
+</details>
 
 ## How it is built
 
@@ -187,7 +172,10 @@ flowchart LR
     Web <== "audio, signed links" ==> S3[("S3 storage")]
 ```
 
-Audio never passes through the API. It signs a short-lived link, and the browser talks to the storage directly.
+<details>
+<summary><b>Tech stack</b></summary>
+
+<br>
 
 | Part | Technology |
 |---|---|
@@ -197,6 +185,8 @@ Audio never passes through the API. It signs a short-lived link, and the browser
 | Android | Capacitor 9, native reminders in Java |
 | Tests | xUnit, Testcontainers; 140+ tests |
 | Hosting | Render, Neon (PostgreSQL), Backblaze B2 (files) |
+
+</details>
 
 <details>
 <summary><b>Architecture</b></summary>
@@ -238,30 +228,16 @@ frontend/
 
 </details>
 
-## Documentation
+## What's next
 
-| Document | What is inside |
-|---|---|
-| [Requirements](docs/en/01-requirements.md) | User flows and business rules |
-| [Database design](docs/en/02-database-design.md) | The schema, and why it looks this way |
-| [API design](docs/en/03-api-design.md) | Endpoints, conventions, status codes |
-| [Feature notes](docs/ru) | Plans and decisions for each feature (in Russian) |
-
-## Roadmap
-
-- [x] Releases, tracks and notes on the waveform
-- [x] Feed, beats, task handoff
-- [x] Android app with reminders and updates
-- [x] Learning: lessons and cheat sheets
-- [x] Sign-up by email and password recovery
-- [ ] "How it was mixed" notes on a release
-- [ ] Plugin catalog
-- [ ] Push notifications and an iPhone app
+"How it was mixed" notes on a release · plugin catalog · push notifications · iPhone app
 
 ---
 
 <div align="center">
 
-See how the project grew: [README v1](docs/readme-history/README-2026-09-v1.md) · [README v2](docs/readme-history/README-2026-12-v2.md)
+[Requirements](docs/en/01-requirements.md) · [Database](docs/en/02-database-design.md) · [API](docs/en/03-api-design.md) · [Feature notes (Russian)](docs/ru)
+
+Older versions of this page: [v1](docs/readme-history/README-2026-09-v1.md) · [v2](docs/readme-history/README-2026-12-v2.md)
 
 </div>
