@@ -77,30 +77,40 @@ Search by name, tempo or key, listen, and take the one you want.
 
 ### In your pocket
 
-<table>
-  <tr>
-    <td width="270"><img src="docs/screenshots/v3/phone-track.webp" width="250" alt="A track with notes on a phone"></td>
-    <td width="270"><img src="docs/screenshots/v3/phone-tasks.webp" width="250" alt="My tasks on a phone in the dark theme"></td>
-    <td valign="top">
-      <b>Android app</b>
-      <br><br>
-      Reminders that arrive on time
-      <br><br>
-      Tasks open without a connection
-      <br><br>
-      Updates from inside the app
-    </td>
-  </tr>
-</table>
+The site works on any phone, and there is an Android app.
 
-**Also inside:** live updates · Telegram notifications · dark theme · English and Russian.
+<p align="center">
+  <img src="docs/screenshots/v3/phone-track.webp" width="270" alt="A track with notes on a phone">
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="docs/screenshots/v3/phone-tasks.webp" width="270" alt="My tasks on a phone in the dark theme">
+</p>
+
+What the Android app adds:
+
+- **Reminders.** The phone rings on time, even if the server is asleep.
+- **Offline.** Your latest tasks open without a connection.
+- **Updates.** The app tells you about a new version and installs it.
+
+### And more
+
+<details>
+<summary><b>Everything else it can do</b></summary>
+
+- **Notes:** replies, a "fixed" mark, and a "great moment" mark for the parts you love.
+- **Uploads:** WAV, FLAC and AIFF are compressed to MP3 in the browser, so a 40 MB file becomes about 7 MB.
+- **Tasks:** subtasks, duration, several people. Can't do one? Offer it to a teammate.
+- **Releases:** shared with the team or only yours. Rename the steps and drag them into your own order.
+- **Beats:** take a beat so nobody else writes on it, discuss it, or share it to the feed.
+- **Notifications:** in the app and in Telegram.
+- **Teams:** projects with invite codes. Changes by teammates appear without a reload.
+- **Look:** light and dark themes, English and Russian.
+
+</details>
 
 ## Run it locally
 
 <details>
 <summary><b>Show the steps</b></summary>
-
-<br>
 
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download), [Node.js](https://nodejs.org/) and Docker.
 
@@ -175,8 +185,6 @@ flowchart LR
 <details>
 <summary><b>Tech stack</b></summary>
 
-<br>
-
 | Part | Technology |
 |---|---|
 | Backend | ASP.NET Core (.NET 10), EF Core, PostgreSQL |
@@ -190,8 +198,6 @@ flowchart LR
 
 <details>
 <summary><b>Architecture</b></summary>
-
-<br>
 
 The backend is split into layers:
 
@@ -217,8 +223,6 @@ frontend/
 
 <details>
 <summary><b>Security</b></summary>
-
-<br>
 
 - The access token lives in an `HttpOnly` cookie that JavaScript cannot read. Requests that change data also need a CSRF header.
 - Refresh tokens rotate, are stored hashed, and are revoked when the password changes.
