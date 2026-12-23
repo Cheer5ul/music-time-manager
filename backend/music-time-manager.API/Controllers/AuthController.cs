@@ -52,6 +52,8 @@ public class AuthController : ControllerBase
         var result = await _userService.Create(
             registerUserRequest.Username
             , registerUserRequest.Password,
+            registerUserRequest.Email,
+            registerUserRequest.EmailCode,
             ct);
 
         if(result.IsFailure) return _failureHandler.HandleFailure(result, HttpContext);
@@ -59,6 +61,35 @@ public class AuthController : ControllerBase
         ipGuard.Record(ip);
 
         return Ok();
+    }
+
+    /// <summary>Sends a code that proves the address is yours: for sign-up and for attaching an email later.</summary>
+    [HttpPost("email/code")]
+    [AllowAnonymous]
+    [EnableRateLimiting("email")]
+    public async Task<ActionResult> SendEmailCode([FromBody] EmailRequest request, CancellationToken ct)
+    {
+        var result = await _userService.SendEmailCode(request.Email, ct);
+        return result.IsFailure ? _failureHandler.HandleFailure(result, HttpContext) : Ok();
+    }
+
+    /// <summary>Answers the same whether or not an account has this email.</summary>
+    [HttpPost("password/forgot")]
+    [AllowAnonymous]
+    [EnableRateLimiting("email")]
+    public async Task<ActionResult> ForgotPassword([FromBody] EmailRequest request, CancellationToken ct)
+    {
+        var result = await _userService.SendPasswordResetCode(request.Email, ct);
+        return result.IsFailure ? _failureHandler.HandleFailure(result, HttpContext) : Ok();
+    }
+
+    [HttpPost("password/reset")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
+    public async Task<ActionResult> ResetPassword([FromBody] ResetPasswordRequest request, CancellationToken ct)
+    {
+        var result = await _userService.ResetPassword(request.Email, request.Code, request.NewPassword, ct);
+        return result.IsFailure ? _failureHandler.HandleFailure(result, HttpContext) : Ok();
     }
 
     [HttpPost("login")]
@@ -120,6 +151,6 @@ public class AuthController : ControllerBase
         var user = result.Value!;
 
         return Ok(new MeResponse(user.Id, user.UserName, user.Status, user.IsSiteAdmin, user.AvatarVersion,
-            user.OnboardingDoneAt));
+            user.OnboardingDoneAt, user.Email));
     }
 }

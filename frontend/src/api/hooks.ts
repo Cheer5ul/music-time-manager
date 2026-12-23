@@ -4,7 +4,7 @@ import { useParams } from "react-router-dom";
 import axios from "axios";
 import { apiClient } from "./client";
 import { clearReminders } from "../reminders";
-import { getMe, login, logout, register, type Credentials } from "./auth";
+import { getMe, login, logout, register, type Credentials, type Registration } from "./auth";
 import {
   assignTaskUsers,
   createTask,
@@ -64,7 +64,7 @@ export const lastGroup = () => localStorage.getItem(LAST_GROUP_KEY);
 export const isUnauthorized = (error: unknown) =>
   axios.isAxiosError(error) && error.response?.status === 401;
 
-const meKey = ["auth", "me"] as const;
+export const meKey = ["auth", "me"] as const;
 const groupsKey = ["groups"] as const;
 const tasksKey = (g: string) => ["groups", g, "tasks"] as const;
 const myTasksKey = ["me", "tasks"] as const;
@@ -103,7 +103,7 @@ export function useFinishTourMutation(done = true) {
 export const useLoginMutation = () =>
   useMutation({ mutationFn: (body: Credentials) => login(body) });
 export const useRegisterMutation = () =>
-  useMutation({ mutationFn: (body: Credentials) => register(body) });
+  useMutation({ mutationFn: (body: Registration) => register(body) });
 export function useLogoutMutation() {
   const queryClient = useQueryClient();
   return useMutation({

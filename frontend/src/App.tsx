@@ -8,6 +8,7 @@ import { BootLoader } from "./boot-loader";
 import { ThemeInitializer, ThemeToaster } from "./components";
 import { AppShell } from "./shell";
 import { LoginPage, RegisterPage } from "./pages";
+import { ForgotPasswordPage } from "./email";
 import { LearningPage } from "./learning-page";
 import { AdminPage, BlockedScreen, OfflineScreen, PendingScreen, WelcomePage } from "./group-pages";
 import { ProjectLayout, ProjectMembersPage, ProjectSettingsPage, ProjectTasksPage } from "./project-pages";
@@ -102,6 +103,7 @@ export function App() {
       <Routes>
         <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
         <Route path="/register" element={<PublicRoute><RegisterPage /></PublicRoute>} />
+        <Route path="/forgot-password" element={<PublicRoute><ForgotPasswordPage /></PublicRoute>} />
         <Route element={<SessionGate />}>
           <Route index element={<HomeRedirect />} />
           <Route path="/welcome" element={<WelcomePage />} />

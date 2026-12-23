@@ -23,6 +23,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly PostgreSqlContainer _db = new PostgreSqlBuilder("postgres:17-alpine").Build();
 
+    public FakeEmailSender Emails { get; } = new();
+
     public const string StorageBucket = "trackflow-test";
     private const string StorageUser = "minio-test", StorageSecret = "minio-test-secret";
     private readonly IContainer _storage = new ContainerBuilder()
@@ -57,6 +59,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.Remove(services.Single(sd => sd.ImplementationType == typeof(TelegramPollingService)));
             services.RemoveAll<ITelegramNotificationSender>();
             services.AddSingleton<ITelegramNotificationSender, FakeTelegramNotificationSender>();
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<IEmailSender>(Emails);
         });
     }
 

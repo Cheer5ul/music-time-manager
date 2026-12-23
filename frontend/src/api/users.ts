@@ -19,6 +19,8 @@ export const avatarUrl = (userId: string, version: number) =>
   `${apiBaseUrl}/users/${userId}/avatar?v=${version}`;
 export const updateUsername = (id: string, newUsername: string) =>
   apiClient.patch<void>(`/users/${id}/username`, { newUsername });
+export const setEmail = (email: string, code: string, currentPassword?: string) =>
+  apiClient.put<void>("/users/me/email", { email, code, currentPassword });
 export const updatePassword = (
   id: string,
   currentPassword: string,

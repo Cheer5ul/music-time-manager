@@ -27,6 +27,7 @@ import { setAppLanguage } from "./i18n";
 import { useAdminUsersQuery, useGroupsQuery, useMeQuery, useMyTasksQuery, usePersonalQuery } from "./api/hooks";
 import { androidApkUrl, cn, offerAndroidApp } from "./lib";
 import { useNotificationsQuery } from "./api/handoffs";
+import { EmailPrompt } from "./email";
 import { OnboardingTour } from "./tour";
 
 const navItem = (active: boolean) =>
@@ -346,6 +347,7 @@ export function AppShell() {
       </main>
       <CreateTaskModal />
       <OnboardingTour />
+      <EmailPrompt />
     </div>
   );
 }

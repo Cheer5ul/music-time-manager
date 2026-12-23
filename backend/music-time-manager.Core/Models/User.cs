@@ -14,8 +14,10 @@ public class User
     private static readonly System.Text.RegularExpressions.Regex UsernamePattern =
         new("^[A-Za-z0-9_.-]+$", System.Text.RegularExpressions.RegexOptions.Compiled);
     private User(Guid id, string username, string passwordHash,
-        UserStatus status, bool isSiteAdmin, DateTime createdAt, long? avatarVersion = null, DateTime? onboardingDoneAt = null)
+        UserStatus status, bool isSiteAdmin, DateTime createdAt, long? avatarVersion = null, DateTime? onboardingDoneAt = null,
+        string? email = null)
     {
+        Email = email;
         AvatarVersion = avatarVersion;
         OnboardingDoneAt = onboardingDoneAt;
         Id = id;
@@ -35,8 +37,10 @@ public class User
     public long? AvatarVersion { get; private set; }
     /// <summary>When the user finished or skipped the intro tour. Null: show it.</summary>
     public DateTime? OnboardingDoneAt { get; private set; }
+    /// <summary>Always confirmed by a code. Null: older accounts that have not attached one.</summary>
+    public string? Email { get; private set; }
 
-    public static ResultT<User> Create(string username, string passwordHash)
+    public static ResultT<User> Create(string username, string passwordHash, string? email = null)
     {
         if (!IsValidNewUsername(username))
         {
@@ -49,15 +53,17 @@ public class User
             passwordHash: passwordHash,
             status: UserStatus.Pending,
             isSiteAdmin: false,
-            createdAt: DateTime.UtcNow);
+            createdAt: DateTime.UtcNow,
+            email: email);
 
         return ResultT<User>.Success(user);
     }
 
     public static User Reconstitute(Guid id, string username, string passwordHash,
-        UserStatus status, bool isSiteAdmin, DateTime createdAt, long? avatarVersion = null, DateTime? onboardingDoneAt = null)
+        UserStatus status, bool isSiteAdmin, DateTime createdAt, long? avatarVersion = null, DateTime? onboardingDoneAt = null,
+        string? email = null)
     {
-        return new User(id, username, passwordHash, status, isSiteAdmin, createdAt, avatarVersion, onboardingDoneAt);
+        return new User(id, username, passwordHash, status, isSiteAdmin, createdAt, avatarVersion, onboardingDoneAt, email);
     }
 
     public const int MAX_AVATAR_BYTES = 512 * 1024;
