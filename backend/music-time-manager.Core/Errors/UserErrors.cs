@@ -12,6 +12,10 @@ public static class UserErrors
         public const string IncorrectCurrentPassword = "User.IncorrectCurrentPassword";
         public const string AccessDenied = "User.AccessDenied";
         public const string InvalidAvatar = "User.InvalidAvatar";
+        public const string InvalidDataRequest = "User.InvalidDataRequest";
+        public const string DataRequestNotSent = "User.DataRequestNotSent";
+        public const string ConsentRequired = "User.ConsentRequired";
+        public const string UnknownConsent = "User.UnknownConsent";
         public const string CannotChangeOwnStatus = "User.CannotChangeOwnStatus";
         public const string CannotChangeAdminStatus = "User.CannotChangeAdminStatus";
     }
@@ -57,6 +61,26 @@ public static class UserErrors
     public static Error InvalidAvatar() =>
         new Error(Codes.InvalidAvatar,
             "Avatar must be a JPEG, PNG or WebP image up to 512 KB.",
+            ErrorType.Validation);
+
+    public static Error InvalidDataRequest() =>
+        new Error(Codes.InvalidDataRequest,
+            $"The request must be 1 to {Models.User.MAX_DATA_REQUEST_LENGTH} characters long.",
+            ErrorType.Validation);
+
+    public static Error DataRequestNotSent() =>
+        new Error(Codes.DataRequestNotSent,
+            "The request was not delivered. Try again later.",
+            ErrorType.Unavailable);
+
+    public static Error ConsentRequired() =>
+        new Error(Codes.ConsentRequired,
+            "Agree to personal data processing to sign in.",
+            ErrorType.Validation);
+
+    public static Error UnknownConsent() =>
+        new Error(Codes.UnknownConsent,
+            "This consent text is unknown. Reload the page and try again.",
             ErrorType.Validation);
 
     public static Error AccessDenied() =>

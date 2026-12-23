@@ -55,6 +55,23 @@ public class TelegramNotificationSender : ITelegramNotificationSender
         }
     }
 
+    public async Task<bool> TryReachSiteAdminAsync(BotText text, CancellationToken ct = default)
+    {
+        var reached = false;
+        foreach (var adminId in await _userRepository.GetSiteAdminIds(ct))
+        {
+            try
+            {
+                reached |= await SendToUser(adminId, text, ct);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to reach site admin {UserId}", adminId);
+            }
+        }
+        return reached;
+    }
+
     public async Task NotifyUsersAsync(IEnumerable<Guid> userIds, BotText text, CancellationToken ct = default)
     {
         foreach (var userId in userIds)
@@ -71,9 +88,12 @@ public class TelegramNotificationSender : ITelegramNotificationSender
         }
     }
 
-    private async Task SendToUser(Guid userId, BotText text, CancellationToken ct)
+    /// <returns>False: this user has not linked the bot.</returns>
+    private async Task<bool> SendToUser(Guid userId, BotText text, CancellationToken ct)
     {
         var link = await _telegramRepository.GetLinkByUserId(userId, ct);
-        if (link is not null) await _botClient.SendMessage(link.ChatId, text.For(link.Language), cancellationToken: ct);
+        if (link is null) return false;
+        await _botClient.SendMessage(link.ChatId, text.For(link.Language), cancellationToken: ct);
+        return true;
     }
 }

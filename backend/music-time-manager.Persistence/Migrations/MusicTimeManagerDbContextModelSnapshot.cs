@@ -914,6 +914,13 @@ namespace music_time_manager.Persistence.Migrations
                     b.Property<long?>("AvatarVersion")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("ConsentVersion")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("ConsentedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 

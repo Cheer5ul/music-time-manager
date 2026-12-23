@@ -98,6 +98,9 @@ apiClient.interceptors.response.use(
   },
 );
 
+export const getApiErrorCode = (error: unknown) =>
+  axios.isAxiosError<ProblemDetails>(error) ? error.response?.data?.errors?.[0]?.code : undefined;
+
 export function getApiErrorMessage(error: unknown) {
   if (axios.isAxiosError<ProblemDetails>(error)) {
     const data = error.response?.data;

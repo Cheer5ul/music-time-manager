@@ -54,6 +54,7 @@ public class AuthController : ControllerBase
             , registerUserRequest.Password,
             registerUserRequest.Email,
             registerUserRequest.EmailCode,
+            registerUserRequest.ConsentVersion,
             ct);
 
         if(result.IsFailure) return _failureHandler.HandleFailure(result, HttpContext);
@@ -99,7 +100,7 @@ public class AuthController : ControllerBase
     public async Task<ActionResult> Login([FromBody] LoginUserRequest loginUserRequest,
         CancellationToken ct)
     {
-        var result = await _userService.Login(loginUserRequest.Username, loginUserRequest.Password, ct);
+        var result = await _userService.Login(loginUserRequest.Username, loginUserRequest.Password, loginUserRequest.ConsentVersion, ct);
 
         if(result.IsFailure) return _failureHandler.HandleFailure(result, HttpContext);
 

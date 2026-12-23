@@ -170,6 +170,9 @@ export function LearningPage() {
               <Plus size={16} /> {t("learning.addSection")}
             </button>
           )}
+          {sections.some((section) => section.steps.length > 0) && (
+            <p className="mt-3 text-xs text-stone-500 dark:text-neutral-400 sm:col-span-2">{t("learning.videoCookies")}</p>
+          )}
         </div>
       )}
 

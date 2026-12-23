@@ -8,6 +8,8 @@ public class UserEntity
     public string UserName  { get; set; }
     public string PasswordHash {get; set;}
     public string? Email { get; set; }
+    public DateTime? ConsentedAt { get; set; }
+    public string? ConsentVersion { get; set; }
     public UserStatus Status { get; set; }
     public bool IsSiteAdmin { get; set; }
     public DateTime CreatedAt { get; set; }

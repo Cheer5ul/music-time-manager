@@ -4,7 +4,7 @@ import { useParams } from "react-router-dom";
 import axios from "axios";
 import { apiClient } from "./client";
 import { clearReminders } from "../reminders";
-import { getMe, login, logout, register, type Credentials, type Registration } from "./auth";
+import { getMe, login, logout, register, type Login, type Registration } from "./auth";
 import {
   assignTaskUsers,
   createTask,
@@ -101,7 +101,7 @@ export function useFinishTourMutation(done = true) {
 }
 
 export const useLoginMutation = () =>
-  useMutation({ mutationFn: (body: Credentials) => login(body) });
+  useMutation({ mutationFn: (body: Login) => login(body) });
 export const useRegisterMutation = () =>
   useMutation({ mutationFn: (body: Registration) => register(body) });
 export function useLogoutMutation() {

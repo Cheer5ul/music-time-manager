@@ -141,6 +141,19 @@ public class UserController : ControllerBase
         return result.IsFailure ? _failureHandler.HandleFailure(result, HttpContext) : Ok();
     }
 
+    /// <summary>Asks the site admin for a copy, deletion or correction of personal data.</summary>
+    [Authorize(Policy = Policies.Authenticated)] // pending accounts have the same rights
+    [HttpPost("me/data-request")]
+    [EnableRateLimiting("email")]
+    public async Task<ActionResult> SendDataRequest([FromBody] DataRequest request, CancellationToken ct)
+    {
+        var userId = User.GetUserId();
+        if (userId is null) return Unauthorized();
+
+        var result = await _userService.SendDataRequest(userId.Value, request.Text, ct);
+        return result.IsFailure ? _failureHandler.HandleFailure(result, HttpContext) : Ok();
+    }
+
     [Authorize]
     [HttpPatch("{id:guid}/password")]
     [EnableRateLimiting("per-user")]

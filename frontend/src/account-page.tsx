@@ -1,4 +1,5 @@
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
@@ -6,6 +7,7 @@ import axios from "axios";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlarmClock, Bell, BellOff, Camera, Check, KeyRound, Mail, Moon, Palette, Send, Sun, Trash2, UserRound } from "lucide-react";
 import { Avatar, Button, Card, Input, PasswordInput, useDarkMode } from "./components";
+import { PrivacyNote } from "./legal";
 import { EmailForm } from "./email";
 import { apiClient, getApiErrorMessage } from "./api/client";
 import {
@@ -347,6 +349,12 @@ export function AccountPage() {
       <AppearanceSection />
       {isNativeApp && <RemindersSection />}
       <TelegramSection />
+      <div className="flex gap-4 text-xs text-stone-400 dark:text-neutral-500">
+        <PrivacyNote />
+        <Link to="/data-request" className="underline decoration-stone-300 underline-offset-2 transition hover:text-stone-900 dark:decoration-neutral-600 dark:hover:text-neutral-100">
+          {t("legal.requestLink")}
+        </Link>
+      </div>
     </motion.div>
   );
 }

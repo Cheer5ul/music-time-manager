@@ -9,6 +9,15 @@ public sealed class FakeTelegramNotificationSender : ITelegramNotificationSender
 
     public string BuildStartLink(string token) => $"https://t.me/test_bot?start={token}";
 
+    /// <summary>Null: no admin has linked the bot.</summary>
+    public List<string>? AdminInbox { get; set; } = [];
+
+    public Task<bool> TryReachSiteAdminAsync(BotText text, CancellationToken ct = default)
+    {
+        AdminInbox?.Add(text.Ru);
+        return Task.FromResult(AdminInbox is not null);
+    }
+
     public Task NotifySiteAdminsAsync(BotText text, CancellationToken ct = default) => Task.CompletedTask;
 
     public Task NotifyUsersAsync(IEnumerable<Guid> userIds, BotText text, CancellationToken ct = default) =>

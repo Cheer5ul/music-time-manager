@@ -13,6 +13,7 @@ public interface IUserRepository
     Task UpdateUsername(Guid id, string newUsername, CancellationToken ct);
     Task UpdatePassword(Guid id, string newPassword, CancellationToken ct);
     Task UpdateEmail(Guid id, string email, CancellationToken ct);
+    Task SetConsent(Guid id, string version, CancellationToken ct);
     Task Delete(Guid id, CancellationToken ct);
     Task<List<User>> GetByStatus(UserStatus? status, CancellationToken ct);
     Task<List<Guid>> GetSiteAdminIds(CancellationToken ct);

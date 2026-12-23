@@ -8,6 +8,8 @@ public interface ITelegramNotificationSender
     string BuildStartLink(string token);
     /// <summary>Best effort: sends text to every site admin with a linked bot, never throws.</summary>
     Task NotifySiteAdminsAsync(BotText text, CancellationToken ct = default);
+    /// <summary>For messages that must not get lost: false if no site admin received it.</summary>
+    Task<bool> TryReachSiteAdminAsync(BotText text, CancellationToken ct = default);
     /// <summary>Best effort: sends text to each of the users who linked the bot, never throws.</summary>
     Task NotifyUsersAsync(IEnumerable<Guid> userIds, BotText text, CancellationToken ct = default);
 }
