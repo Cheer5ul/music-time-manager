@@ -118,6 +118,27 @@
     "usernameHint": "3-32 characters: latin letters, digits, dot, dash or _",
     "passwordHint": "At least 8 characters"
   },
+  "legal": {
+    "requestLink": "Data request",
+    "requestSignIn": "Sign in first, so we know the data is really yours.",
+    "replyTo": "We will answer to {{email}} within 10 working days.",
+    "replyNoEmail": "Your account has no email. Tell us how to reach you: we answer within 10 working days.",
+    "details": "Details",
+    "send": "Send",
+    "sent": "Request sent. We will answer within 10 working days.",
+    "toApp": "Back to TrackFlow",
+    "deleteTitle": "Ask to delete the account?",
+    "deleteText": "The account and data will be deleted within 30 days. They cannot be restored.",
+    "kind": {
+      "copy": "Copy of my data",
+      "delete": "Delete my account",
+      "other": "Other"
+    },
+    "agree": "I agree to <a>data processing</a>",
+    "agreeRequired": "Tick the box to continue",
+    "privacy": "Privacy",
+    "version": "Version of {{version}}"
+  },
   "email": {
     "title": "Email",
     "text": "Lets you get back in if you forget the password. Other members cannot see it.",
@@ -852,6 +873,7 @@
     "badgeFree": "No assignee"
   },
   "learning": {
+    "videoCookies": "Playing a video opens the YouTube, Rutube or VK player, and that site may save its own cookies.",
     "tabLessons": "Lessons",
     "tabCheats": "Cheat sheets",
     "title": "Learning",

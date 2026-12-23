@@ -83,6 +83,8 @@ public class UserRepository : IUserRepository
             Status = user.Status,
             IsSiteAdmin = user.IsSiteAdmin,
             CreatedAt = user.CreatedAt,
+            ConsentedAt = user.ConsentedAt,
+            ConsentVersion = user.ConsentVersion,
         };
 
         await _dbContext.Users.AddAsync(userEntity, ct);
@@ -109,6 +111,13 @@ public class UserRepository : IUserRepository
     public async Task UpdateEmail(Guid id, string email, CancellationToken ct) =>
         await _dbContext.Users.Where(u => u.Id == id)
             .ExecuteUpdateAsync(s => s.SetProperty(u => u.Email, email), ct);
+
+    public async Task SetConsent(Guid id, string version, CancellationToken ct) =>
+        // Only the first time: a repeated request must not move the recorded date.
+        await _dbContext.Users.Where(u => u.Id == id && u.ConsentedAt == null)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(u => u.ConsentedAt, DateTime.UtcNow)
+                .SetProperty(u => u.ConsentVersion, version), ct);
 
     public async Task Delete(Guid id, CancellationToken ct)
     {
@@ -152,7 +161,8 @@ public class UserRepository : IUserRepository
     }
 
     private static User ToDomain(UserEntity u) =>
-        User.Reconstitute(u.Id, u.UserName, u.PasswordHash, u.Status, u.IsSiteAdmin, u.CreatedAt, u.AvatarVersion, u.OnboardingDoneAt, u.Email);
+        User.Reconstitute(u.Id, u.UserName, u.PasswordHash, u.Status, u.IsSiteAdmin, u.CreatedAt, u.AvatarVersion, u.OnboardingDoneAt, u.Email,
+            u.ConsentedAt, u.ConsentVersion);
 
     public async Task<long> SetAvatar(Guid userId, byte[] data, string contentType, CancellationToken ct)
     {

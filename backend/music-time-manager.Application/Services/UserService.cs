@@ -37,7 +37,7 @@ public class UserService : IUserService
     }
 
     public async Task<Result> Create(string username, string password, string? email, string? emailCode,
-        CancellationToken ct = default)
+        string? consentVersion, CancellationToken ct = default)
     {
         var isNameUsed = await _userRepository.GetByUsername(username, ct);
         if (isNameUsed != null) return Result.Failures([UserErrors.NameAlreadyUsed(username)]);
@@ -50,7 +50,10 @@ public class UserService : IUserService
         var address = EmailRules.Normalize(email);
         if (email is not null && address is null) return Result.Failures([EmailErrors.Invalid()]);
 
-        var user = User.Create(username, passwordHash, address);
+        if (consentVersion is not null && !User.IsKnownConsent(consentVersion))
+            return Result.Failures([UserErrors.UnknownConsent()]);
+
+        var user = User.Create(username, passwordHash, address, consentVersion);
         if(user.IsFailure) return Result.Failures(user.Errors);
 
         // Last check: a taken username must not use up the code.
@@ -69,7 +72,7 @@ public class UserService : IUserService
         return Result.Success;
     }
 
-    public async Task<ResultT<AuthTokens>> Login(string username, string password, CancellationToken ct = default)
+    public async Task<ResultT<AuthTokens>> Login(string username, string password, string? consentVersion, CancellationToken ct = default)
     {
         var user = await _userRepository.GetByUsername(username, ct);
         if (user == null)
@@ -91,6 +94,14 @@ public class UserService : IUserService
         if (user.Status is UserStatus.Rejected or UserStatus.Banned)
         {
             return ResultT<AuthTokens>.Failures([UserErrors.AccessDenied()]);
+        }
+
+        // Only after the password: strangers must not learn anything about the account.
+        if (user.ConsentedAt is null && consentVersion is not null)
+        {
+            if (consentVersion == "") return ResultT<AuthTokens>.Failures([UserErrors.ConsentRequired()]);
+            if (!User.IsKnownConsent(consentVersion)) return ResultT<AuthTokens>.Failures([UserErrors.UnknownConsent()]);
+            await _userRepository.SetConsent(user.Id, consentVersion, ct);
         }
 
         return ResultT<AuthTokens>.Success(await IssueTokens(user, ct));
@@ -285,6 +296,21 @@ public class UserService : IUserService
         return hash is not null
                && _passwordHasher.Verify(code?.Trim() ?? "", hash)
                && await _userRepository.DeleteEmailCode(address, purpose, ct);
+    }
+
+    public async Task<Result> SendDataRequest(Guid id, string text, CancellationToken ct = default)
+    {
+        text = text.Trim();
+        if (text.Length is 0 or > User.MAX_DATA_REQUEST_LENGTH) return Result.Failures([UserErrors.InvalidDataRequest()]);
+
+        var user = await _userRepository.GetById(id, ct);
+        if (user is null) return Result.Failures([UserErrors.DoesNotExist(id)]);
+
+        // The law sets a deadline for the answer, so a request that reached nobody must not look sent.
+        var sent = await _tgNotificationSender.TryReachSiteAdminAsync(new BotText(
+            $"Запрос о персональных данных от «{user.UserName}» ({user.Email ?? "без почты"}, id {user.Id}). Ответить за 10 рабочих дней.\n\n{text}",
+            $"Personal data request from '{user.UserName}' ({user.Email ?? "no email"}, id {user.Id}). Answer within 10 working days.\n\n{text}"), ct);
+        return sent ? Result.Success : Result.Failures([UserErrors.DataRequestNotSent()]);
     }
 
     public async Task<Result> Delete(Guid id, CancellationToken ct = default)

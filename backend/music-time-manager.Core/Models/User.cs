@@ -15,9 +15,11 @@ public class User
         new("^[A-Za-z0-9_.-]+$", System.Text.RegularExpressions.RegexOptions.Compiled);
     private User(Guid id, string username, string passwordHash,
         UserStatus status, bool isSiteAdmin, DateTime createdAt, long? avatarVersion = null, DateTime? onboardingDoneAt = null,
-        string? email = null)
+        string? email = null, DateTime? consentedAt = null, string? consentVersion = null)
     {
         Email = email;
+        ConsentedAt = consentedAt;
+        ConsentVersion = consentVersion;
         AvatarVersion = avatarVersion;
         OnboardingDoneAt = onboardingDoneAt;
         Id = id;
@@ -39,8 +41,16 @@ public class User
     public DateTime? OnboardingDoneAt { get; private set; }
     /// <summary>Always confirmed by a code. Null: older accounts that have not attached one.</summary>
     public string? Email { get; private set; }
+    /// <summary>When the user agreed to personal data processing. Null: accounts made before consent was asked.</summary>
+    public DateTime? ConsentedAt { get; private set; }
+    /// <summary>Which text they agreed to: the law makes the site owner prove it.</summary>
+    public string? ConsentVersion { get; private set; }
 
-    public static ResultT<User> Create(string username, string passwordHash, string? email = null)
+    /// <summary>Every published consent text. Keep the old ones: installed phone apps still show them.</summary>
+    private static readonly string[] ConsentVersions = ["2026-12-23"];
+    public static bool IsKnownConsent(string? version) => ConsentVersions.Contains(version);
+
+    public static ResultT<User> Create(string username, string passwordHash, string? email = null, string? consentVersion = null)
     {
         if (!IsValidNewUsername(username))
         {
@@ -54,18 +64,22 @@ public class User
             status: UserStatus.Pending,
             isSiteAdmin: false,
             createdAt: DateTime.UtcNow,
-            email: email);
+            email: email,
+            consentedAt: consentVersion is null ? null : DateTime.UtcNow,
+            consentVersion: consentVersion);
 
         return ResultT<User>.Success(user);
     }
 
     public static User Reconstitute(Guid id, string username, string passwordHash,
         UserStatus status, bool isSiteAdmin, DateTime createdAt, long? avatarVersion = null, DateTime? onboardingDoneAt = null,
-        string? email = null)
+        string? email = null, DateTime? consentedAt = null, string? consentVersion = null)
     {
-        return new User(id, username, passwordHash, status, isSiteAdmin, createdAt, avatarVersion, onboardingDoneAt, email);
+        return new User(id, username, passwordHash, status, isSiteAdmin, createdAt, avatarVersion, onboardingDoneAt, email,
+            consentedAt, consentVersion);
     }
 
+    public const int MAX_DATA_REQUEST_LENGTH = 1000;
     public const int MAX_AVATAR_BYTES = 512 * 1024;
 
     /// <summary>Content type from the file's first bytes; null if not JPEG, PNG or WebP.</summary>

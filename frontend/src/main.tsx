@@ -7,6 +7,11 @@ import { BrowserRouter } from "react-router-dom";
 import { App } from "./App";
 import { ConfirmProvider } from "./confirm";
 import "./i18n";
+// Served from our own site: Google Fonts would get every visitor's IP address.
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/inter/600.css";
+import "@fontsource/inter/700.css";
 import "./styles/globals.css";
 import { App as NativeApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";

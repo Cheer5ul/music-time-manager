@@ -7,4 +7,6 @@ public record RegisterUserRequest(
     [Required] string Password,
     // Optional: phones with an older app version do not send it, their users are asked after signing in.
     string? Email = null,
-    string? EmailCode = null); 
+    string? EmailCode = null,
+    // Optional for the same reason: without it the site asks for consent after signing in.
+    string? ConsentVersion = null); 

@@ -14,6 +14,7 @@ export const uploadAvatar = async (image: Blob) => {
 };
 export const finishTour = () => apiClient.put<void>("/users/me/onboarding");
 export const restartTour = () => apiClient.delete<void>("/users/me/onboarding");
+export const sendDataRequest = (text: string) => apiClient.post<void>("/users/me/data-request", { text });
 export const removeAvatar = () => apiClient.delete<void>("/users/me/avatar");
 export const avatarUrl = (userId: string, version: number) =>
   `${apiBaseUrl}/users/${userId}/avatar?v=${version}`;

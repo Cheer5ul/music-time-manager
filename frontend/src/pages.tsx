@@ -5,7 +5,9 @@ import { useTranslation } from "react-i18next";
 import { Check } from "lucide-react";
 import { AuthShell, Button, Input, PasswordInput } from "./components";
 import { CodeInput, isEmail } from "./email";
-import { getApiErrorMessage } from "./api/client";
+import { ConsentCheckbox, PrivacyNote } from "./legal";
+import { CONSENT_VERSION } from "./legal-texts";
+import { getApiErrorCode, getApiErrorMessage } from "./api/client";
 import { sendEmailCode } from "./api/auth";
 import { useLoginMutation, useRegisterMutation } from "./api/hooks";
 import { cn } from "./lib";
@@ -27,12 +29,15 @@ function AuthPage({ register }: { register?: boolean }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
+  const [agreed, setAgreed] = useState(false);
+  // Accounts made before consent existed: the server asks for it once, after the right password.
+  const [consentNeeded, setConsentNeeded] = useState(false);
   const [touched, setTouched] = useState(false);
   // Same rules as the server, checked as you type so errors never come as a surprise.
   const usernameOk = /^[A-Za-z0-9_.-]{3,32}$/.test(username);
   const passwordOk = password.length >= 8 && password.length <= 128;
   const repeatOk = repeat === password;
-  const formOk = !register || (usernameOk && isEmail(email) && passwordOk && repeatOk && (!codeStep || code.length === 6));
+  const formOk = !register ? !consentNeeded || agreed : (usernameOk && isEmail(email) && passwordOk && repeatOk && agreed && (!codeStep || code.length === 6));
   // Both requests count: between sign-up and the sign-in after it neither may flash the form back.
   const waiting = registerMutation.isPending || loginMutation.isPending;
   const [slow, setSlow] = useState(false);
@@ -58,39 +63,49 @@ function AuthPage({ register }: { register?: boolean }) {
         return;
       }
       // Registration signs in right away, so the user lands on the "waiting for approval" screen.
-      if (register && !registerMutation.isSuccess) await registerMutation.mutateAsync({ username, password, email, emailCode: code });
-      await loginMutation.mutateAsync({ username, password });
+      if (register && !registerMutation.isSuccess) await registerMutation.mutateAsync({ username, password, email, emailCode: code, consentVersion: CONSENT_VERSION });
+      await loginMutation.mutateAsync({ username, password, consentVersion: agreed ? CONSENT_VERSION : "" });
       // Drop whatever is cached from an earlier session (it is also saved on the device for offline use).
       queryClient.clear();
       navigate("/", { replace: true });
-    } catch {}
+    } catch (error) {
+      if (getApiErrorCode(error) === "User.ConsentRequired") {
+        setConsentNeeded(true);
+        loginMutation.reset();
+      }
+    }
   };
   if (slow) return <BootLoader />;
   return (
     <AuthShell
       title={t(register ? "auth.registerTitle" : "auth.loginTitle")}
       footer={
-        register ? (
-          <>
-            {t("auth.hasAccount")}{" "}
-            <Link
-              className="font-medium text-stone-900 underline underline-offset-4"
-              to="/login"
-            >
-              {t("auth.signIn")}
-            </Link>
-          </>
-        ) : (
-          <>
-            {t("auth.noAccount")}{" "}
-            <Link
-              className="font-medium text-stone-900 underline underline-offset-4"
-              to="/register"
-            >
-              {t("auth.signUp")}
-            </Link>
-          </>
-        )
+        <>
+          {register ? (
+            <>
+              {t("auth.hasAccount")}{" "}
+              <Link
+                className="font-medium text-stone-900 underline underline-offset-4"
+                to="/login"
+              >
+                {t("auth.signIn")}
+              </Link>
+            </>
+          ) : (
+            <>
+              {t("auth.noAccount")}{" "}
+              <Link
+                className="font-medium text-stone-900 underline underline-offset-4"
+                to="/register"
+              >
+                {t("auth.signUp")}
+              </Link>
+            </>
+          )}
+          <span className="mt-3 block">
+            <PrivacyNote />
+          </span>
+        </>
       }
     >
       <form onSubmit={submit} className="space-y-4">
@@ -161,6 +176,7 @@ function AuthPage({ register }: { register?: boolean }) {
             )}
           </label>
         )}
+        {(register || consentNeeded) && <ConsentCheckbox checked={agreed} onChange={setAgreed} invalid={touched && !agreed} />}
           </>
         )}
         {mutation.isError && (

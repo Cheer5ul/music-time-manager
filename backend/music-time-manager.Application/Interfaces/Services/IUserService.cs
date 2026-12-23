@@ -8,7 +8,7 @@ public record AuthTokens(string AccessToken, string RefreshToken, DateTime Refre
 
 public interface IUserService
 {
-    Task<Result> Create(string username, string password, string? email, string? emailCode, CancellationToken ct = default);
+    Task<Result> Create(string username, string password, string? email, string? emailCode, string? consentVersion, CancellationToken ct = default);
     /// <summary>Sends the code that proves the address belongs to the person.</summary>
     Task<Result> SendEmailCode(string email, CancellationToken ct = default);
     /// <summary>Does not reveal whether an account has this email.</summary>
@@ -17,7 +17,8 @@ public interface IUserService
     Task<Result> ResetPassword(string email, string code, string newPassword, CancellationToken ct = default);
     /// <summary>Attaches an email. Replacing an existing one also needs the current password.</summary>
     Task<Result> SetEmail(Guid id, string email, string code, string? currentPassword, CancellationToken ct = default);
-    Task<ResultT<AuthTokens>> Login(string username, string password, CancellationToken ct = default);
+    /// <summary>Accounts made before consent existed must send it; a null version means the app cannot ask.</summary>
+    Task<ResultT<AuthTokens>> Login(string username, string password, string? consentVersion, CancellationToken ct = default);
     /// <summary>Swaps a refresh token for new tokens; null if it is unknown, expired, used or the user lost access.</summary>
     Task<AuthTokens?> Refresh(string refreshToken, CancellationToken ct = default);
     System.Threading.Tasks.Task Logout(string refreshToken, CancellationToken ct = default);
@@ -28,6 +29,8 @@ public interface IUserService
     Task<ResultT<(int CompletedCount, int MissedCound)>> GetStats(Guid groupId, Guid userId, CancellationToken ct = default);
     Task<Result> UpdateUsername(Guid id, string newUsername, CancellationToken ct = default);
     Task<Result> UpdatePassword(Guid id, string currentPassword, string newPassword, CancellationToken ct = default);
+    /// <summary>Passes a personal data request (copy, deletion, ...) to the site admin.</summary>
+    Task<Result> SendDataRequest(Guid id, string text, CancellationToken ct = default);
     Task<Result> Delete(Guid id, CancellationToken ct = default);
     Task<ResultT<List<User>>> GetByStatus(UserStatus? status, CancellationToken ct = default);
     Task<ResultT<long>> SetAvatar(Guid userId, byte[] data, CancellationToken ct = default);
