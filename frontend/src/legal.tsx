@@ -106,9 +106,11 @@ export function DataRequestPage() {
         <p role="status" className="text-sm text-stone-600 dark:text-neutral-400">{t("legal.sent")}</p>
       ) : (
         <form onSubmit={submit} className="space-y-4">
-          <p className="text-sm text-stone-600 dark:text-neutral-400">
-            {me.data?.email ? t("legal.replyTo", { email: me.data.email }) : t("legal.replyNoEmail")}
-          </p>
+          {me.data && (
+            <p className="text-sm text-stone-600 dark:text-neutral-400">
+              {me.data.email ? t("legal.replyTo", { email: me.data.email }) : t("legal.replyNoEmail")}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             {REQUEST_KINDS.map((k) => (
               <button
