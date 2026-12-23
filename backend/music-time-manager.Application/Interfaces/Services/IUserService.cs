@@ -8,7 +8,15 @@ public record AuthTokens(string AccessToken, string RefreshToken, DateTime Refre
 
 public interface IUserService
 {
-    Task<Result> Create(string username, string password, CancellationToken ct = default);
+    Task<Result> Create(string username, string password, string? email, string? emailCode, CancellationToken ct = default);
+    /// <summary>Sends the code that proves the address belongs to the person.</summary>
+    Task<Result> SendEmailCode(string email, CancellationToken ct = default);
+    /// <summary>Does not reveal whether an account has this email.</summary>
+    Task<Result> SendPasswordResetCode(string email, CancellationToken ct = default);
+    /// <summary>Sets a new password by the emailed code and signs the user out everywhere.</summary>
+    Task<Result> ResetPassword(string email, string code, string newPassword, CancellationToken ct = default);
+    /// <summary>Attaches an email. Replacing an existing one also needs the current password.</summary>
+    Task<Result> SetEmail(Guid id, string email, string code, string? currentPassword, CancellationToken ct = default);
     Task<ResultT<AuthTokens>> Login(string username, string password, CancellationToken ct = default);
     /// <summary>Swaps a refresh token for new tokens; null if it is unknown, expired, used or the user lost access.</summary>
     Task<AuthTokens?> Refresh(string refreshToken, CancellationToken ct = default);

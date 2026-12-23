@@ -6,11 +6,13 @@ namespace music_time_manager.Persistence.Repositories;
 public interface IUserRepository
 {
     Task<User?> GetByUsername(string username, CancellationToken ct);
+    Task<User?> GetByEmail(string email, CancellationToken ct);
     Task<User?> GetById(Guid id, CancellationToken ct);
     Task<(int CompletedCount, int MissedCound)> GetStats(Guid groupId, Guid userId, CancellationToken ct);
     Task Create(User user, CancellationToken ct);
     Task UpdateUsername(Guid id, string newUsername, CancellationToken ct);
     Task UpdatePassword(Guid id, string newPassword, CancellationToken ct);
+    Task UpdateEmail(Guid id, string email, CancellationToken ct);
     Task Delete(Guid id, CancellationToken ct);
     Task<List<User>> GetByStatus(UserStatus? status, CancellationToken ct);
     Task<List<Guid>> GetSiteAdminIds(CancellationToken ct);
@@ -29,4 +31,10 @@ public interface IUserRepository
     Task RevokeRefreshToken(string tokenHash, CancellationToken ct);
     /// <summary>Signs the user out on every device.</summary>
     Task RevokeRefreshTokens(Guid userId, CancellationToken ct);
+    /// <summary>Stores a new code in place of the old one. False if one was sent too recently or too many today.</summary>
+    Task<bool> SaveEmailCode(string email, EmailCodePurpose purpose, string codeHash, CancellationToken ct);
+    /// <summary>Uses up one attempt and returns the code's hash; null if there is no live code or no attempts left.</summary>
+    Task<string?> TakeEmailCodeAttempt(string email, EmailCodePurpose purpose, CancellationToken ct);
+    /// <summary>True for the one caller that removed it, so a code works once.</summary>
+    Task<bool> DeleteEmailCode(string email, EmailCodePurpose purpose, CancellationToken ct);
 }

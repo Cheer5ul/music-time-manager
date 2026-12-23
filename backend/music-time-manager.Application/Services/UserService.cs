@@ -18,14 +18,17 @@ public class UserService : IUserService
     private readonly IJwtProvider _jwtProvider;
     private readonly ITelegramNotificationSender _tgNotificationSender;
     private readonly IGroupRepository _groupRepository;
+    private readonly IEmailSender _emailSender;
     private static string? _dummyHash;
 
     public UserService(IUserRepository userRepository,
         IPasswordHasher passwordHasher,
         IJwtProvider jwtProvider,
         ITelegramNotificationSender tgNotificationSender,
-        IGroupRepository groupRepository)
+        IGroupRepository groupRepository,
+        IEmailSender emailSender)
     {
+        _emailSender = emailSender;
         _groupRepository = groupRepository;
         _tgNotificationSender = tgNotificationSender;
         _userRepository = userRepository;
@@ -33,7 +36,8 @@ public class UserService : IUserService
         _jwtProvider = jwtProvider;
     }
 
-    public async Task<Result> Create(string username, string password, CancellationToken ct = default)
+    public async Task<Result> Create(string username, string password, string? email, string? emailCode,
+        CancellationToken ct = default)
     {
         var isNameUsed = await _userRepository.GetByUsername(username, ct);
         if (isNameUsed != null) return Result.Failures([UserErrors.NameAlreadyUsed(username)]);
@@ -43,8 +47,18 @@ public class UserService : IUserService
 
         var passwordHash = _passwordHasher.Generate(password);
 
-        var user = User.Create(username, passwordHash);
+        var address = EmailRules.Normalize(email);
+        if (email is not null && address is null) return Result.Failures([EmailErrors.Invalid()]);
+
+        var user = User.Create(username, passwordHash, address);
         if(user.IsFailure) return Result.Failures(user.Errors);
+
+        // Last check: a taken username must not use up the code.
+        if (address is not null)
+        {
+            var confirmed = await ConfirmNewEmail(address, emailCode, ct);
+            if (confirmed.IsFailure) return confirmed;
+        }
 
         await _userRepository.Create(user.Value!, ct);
 
@@ -177,6 +191,100 @@ public class UserService : IUserService
 
         await _userRepository.UpdatePassword(id, passwordHash, ct);
         return Result.Success;
+    }
+
+    public async Task<Result> SendEmailCode(string email, CancellationToken ct = default)
+    {
+        var address = EmailRules.Normalize(email);
+        if (address is null) return Result.Failures([EmailErrors.Invalid()]);
+
+        var code = NewCode();
+        if (!await _userRepository.SaveEmailCode(address, EmailCodePurpose.Confirm, _passwordHasher.Generate(code), ct))
+            return Result.Failures([EmailErrors.CodeRecentlySent()]);
+
+        if (await _emailSender.Send(address, $"TrackFlow: {code}",
+                $"Код подтверждения почты: {code}\nДействует 15 минут. Если вы его не запрашивали, ничего не делайте.\n\n" +
+                $"Your email confirmation code: {code}\nValid for 15 minutes. If you did not ask for it, ignore this email."))
+            return Result.Success;
+
+        // Nothing arrived, so the user may retry at once.
+        await _userRepository.DeleteEmailCode(address, EmailCodePurpose.Confirm, ct);
+        return Result.Failures([EmailErrors.SendFailed()]);
+    }
+
+    public async Task<Result> SendPasswordResetCode(string email, CancellationToken ct = default)
+    {
+        var address = EmailRules.Normalize(email);
+        if (address is null) return Result.Failures([EmailErrors.Invalid()]);
+
+        // Unknown addresses take the same path up to the email itself, so neither answers nor timing tell them apart.
+        var code = NewCode();
+        if (!await _userRepository.SaveEmailCode(address, EmailCodePurpose.ResetPassword, _passwordHasher.Generate(code), ct))
+            return Result.Failures([EmailErrors.CodeRecentlySent()]);
+
+        var user = await _userRepository.GetByEmail(address, ct);
+        // Not awaited for the same reason; the sender logs its own failures.
+        if (user is not null)
+            _ = _emailSender.Send(address, $"TrackFlow: {code}",
+                $"Код для нового пароля: {code}\nВаш логин: {user.UserName}\nДействует 15 минут. Если вы его не запрашивали, ничего не делайте и никому не сообщайте код.\n\n" +
+                $"Your password reset code: {code}\nYour username: {user.UserName}\nValid for 15 minutes. If you did not ask for it, ignore this email and do not share the code.");
+        return Result.Success;
+    }
+
+    public async Task<Result> ResetPassword(string email, string code, string newPassword, CancellationToken ct = default)
+    {
+        var validatePassword = User.ValidatePassword(newPassword);
+        if (validatePassword.IsFailure) return validatePassword;
+
+        var address = EmailRules.Normalize(email);
+        if (address is null || !await UseCode(address, EmailCodePurpose.ResetPassword, code, ct))
+            return Result.Failures([EmailErrors.WrongCode()]);
+
+        var user = await _userRepository.GetByEmail(address, ct);
+        if (user is null) return Result.Failures([EmailErrors.WrongCode()]);
+
+        await _userRepository.UpdatePassword(user.Id, _passwordHasher.Generate(newPassword), ct);
+        await _userRepository.RevokeRefreshTokens(user.Id, ct);
+        return Result.Success;
+    }
+
+    public async Task<Result> SetEmail(Guid id, string email, string code, string? currentPassword, CancellationToken ct = default)
+    {
+        var address = EmailRules.Normalize(email);
+        if (address is null) return Result.Failures([EmailErrors.Invalid()]);
+
+        var user = await _userRepository.GetById(id, ct);
+        if (user is null) return Result.Failures([UserErrors.DoesNotExist(id)]);
+
+        // The email can reset the password, so a borrowed unlocked phone must not be enough to swap it.
+        if (user.Email is not null && !_passwordHasher.Verify(currentPassword ?? "", user.PasswordHash))
+            return Result.Failures([UserErrors.IncorrectCurrentPassword()]);
+
+        var confirmed = await ConfirmNewEmail(address, code, ct);
+        if (confirmed.IsFailure) return confirmed;
+
+        await _userRepository.UpdateEmail(id, address, ct);
+        return Result.Success;
+    }
+
+    private static string NewCode() => RandomNumberGenerator.GetInt32(1_000_000).ToString("D6");
+
+    private async Task<Result> ConfirmNewEmail(string address, string? code, CancellationToken ct)
+    {
+        if (!await UseCode(address, EmailCodePurpose.Confirm, code, ct))
+            return Result.Failures([EmailErrors.WrongCode()]);
+        // Told only after the code: strangers cannot probe which addresses have accounts.
+        return await _userRepository.GetByEmail(address, ct) is null
+            ? Result.Success
+            : Result.Failures([EmailErrors.AlreadyUsed()]);
+    }
+
+    private async Task<bool> UseCode(string address, EmailCodePurpose purpose, string? code, CancellationToken ct)
+    {
+        var hash = await _userRepository.TakeEmailCodeAttempt(address, purpose, ct);
+        return hash is not null
+               && _passwordHasher.Verify(code?.Trim() ?? "", hash)
+               && await _userRepository.DeleteEmailCode(address, purpose, ct);
     }
 
     public async Task<Result> Delete(Guid id, CancellationToken ct = default)

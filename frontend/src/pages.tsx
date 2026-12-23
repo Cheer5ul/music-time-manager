@@ -1,10 +1,12 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Check } from "lucide-react";
 import { AuthShell, Button, Input, PasswordInput } from "./components";
+import { CodeInput, isEmail } from "./email";
 import { getApiErrorMessage } from "./api/client";
+import { sendEmailCode } from "./api/auth";
 import { useLoginMutation, useRegisterMutation } from "./api/hooks";
 import { cn } from "./lib";
 import { BootLoader } from "./boot-loader";
@@ -15,7 +17,13 @@ function AuthPage({ register }: { register?: boolean }) {
   const queryClient = useQueryClient();
   const registerMutation = useRegisterMutation();
   const loginMutation = useLoginMutation();
-  const mutation = register && !registerMutation.isSuccess ? registerMutation : loginMutation;
+  const codeMutation = useMutation({ mutationFn: sendEmailCode });
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  // Where the last code went: going back to fix the username must not ask for another one.
+  const [sentTo, setSentTo] = useState("");
+  const [codeStep, setCodeStep] = useState(false);
+  const mutation = !register || registerMutation.isSuccess ? loginMutation : codeStep ? registerMutation : codeMutation;
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
@@ -24,7 +32,7 @@ function AuthPage({ register }: { register?: boolean }) {
   const usernameOk = /^[A-Za-z0-9_.-]{3,32}$/.test(username);
   const passwordOk = password.length >= 8 && password.length <= 128;
   const repeatOk = repeat === password;
-  const formOk = !register || (usernameOk && passwordOk && repeatOk);
+  const formOk = !register || (usernameOk && isEmail(email) && passwordOk && repeatOk && (!codeStep || code.length === 6));
   // Both requests count: between sign-up and the sign-in after it neither may flash the form back.
   const waiting = registerMutation.isPending || loginMutation.isPending;
   const [slow, setSlow] = useState(false);
@@ -39,8 +47,18 @@ function AuthPage({ register }: { register?: boolean }) {
     setTouched(true);
     if (!formOk) return;
     try {
+      if (register && !codeStep) {
+        if (sentTo !== email) {
+          await codeMutation.mutateAsync(email);
+          setSentTo(email);
+          setCode("");
+        }
+        registerMutation.reset();
+        setCodeStep(true);
+        return;
+      }
       // Registration signs in right away, so the user lands on the "waiting for approval" screen.
-      if (register && !registerMutation.isSuccess) await registerMutation.mutateAsync({ username, password });
+      if (register && !registerMutation.isSuccess) await registerMutation.mutateAsync({ username, password, email, emailCode: code });
       await loginMutation.mutateAsync({ username, password });
       // Drop whatever is cached from an earlier session (it is also saved on the device for offline use).
       queryClient.clear();
@@ -76,6 +94,10 @@ function AuthPage({ register }: { register?: boolean }) {
       }
     >
       <form onSubmit={submit} className="space-y-4">
+        {codeStep ? (
+          <CodeInput email={email} value={code} onChange={setCode} resend={() => sendEmailCode(email)} />
+        ) : (
+          <>
         <label className="block text-sm font-medium">
           {t("auth.username")}
           <Input
@@ -93,6 +115,22 @@ function AuthPage({ register }: { register?: boolean }) {
             </Hint>
           )}
         </label>
+        {register && (
+          <label className="block text-sm font-medium">
+            {t("email.address")}
+            <Input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value.trim())}
+              className="mt-1.5"
+              autoComplete="email"
+              required
+            />
+            <Hint ok={isEmail(email)} show={touched || email.length > 0}>
+              {t("email.signUpHint")}
+            </Hint>
+          </label>
+        )}
         <label className="block text-sm font-medium">
           {t("auth.password")}
           <PasswordInput
@@ -123,6 +161,8 @@ function AuthPage({ register }: { register?: boolean }) {
             )}
           </label>
         )}
+          </>
+        )}
         {mutation.isError && (
           <p className="text-sm text-red-700">
             {getApiErrorMessage(mutation.error)}
@@ -131,8 +171,18 @@ function AuthPage({ register }: { register?: boolean }) {
         <Button className="w-full" disabled={mutation.isPending}>
           {mutation.isPending
             ? t("auth.pleaseWait")
-            : t(register ? "auth.register" : "auth.login")}
+            : t(!register ? "auth.login" : codeStep ? "auth.register" : "email.getCode")}
         </Button>
+        {codeStep && (
+          <Button type="button" variant="ghost" className="w-full" onClick={() => setCodeStep(false)}>
+            {t("email.back")}
+          </Button>
+        )}
+        {!register && (
+          <Link to="/forgot-password" className="block text-center text-sm text-stone-500 underline-offset-4 hover:underline dark:text-neutral-400">
+            {t("email.forgotLink")}
+          </Link>
+        )}
       </form>
     </AuthShell>
   );

@@ -24,6 +24,12 @@ public class UserRepository : IUserRepository
         return ToDomain(userEntity);
     }
 
+    public async Task<User?> GetByEmail(string email, CancellationToken ct)
+    {
+        var userEntity = await _dbContext.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Email == email, ct);
+        return userEntity is null ? null : ToDomain(userEntity);
+    }
+
     public async Task<User?> GetById(Guid id, CancellationToken ct)
     {
         var userEntity = await _dbContext.Users
@@ -72,6 +78,7 @@ public class UserRepository : IUserRepository
         {
             Id = user.Id,
             UserName = user.UserName,
+            Email = user.Email,
             PasswordHash = user.PasswordHash,
             Status = user.Status,
             IsSiteAdmin = user.IsSiteAdmin,
@@ -98,6 +105,10 @@ public class UserRepository : IUserRepository
                 s => s.SetProperty(u => u.PasswordHash, newPassword),
                 ct);
     }
+
+    public async Task UpdateEmail(Guid id, string email, CancellationToken ct) =>
+        await _dbContext.Users.Where(u => u.Id == id)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.Email, email), ct);
 
     public async Task Delete(Guid id, CancellationToken ct)
     {
@@ -141,7 +152,7 @@ public class UserRepository : IUserRepository
     }
 
     private static User ToDomain(UserEntity u) =>
-        User.Reconstitute(u.Id, u.UserName, u.PasswordHash, u.Status, u.IsSiteAdmin, u.CreatedAt, u.AvatarVersion, u.OnboardingDoneAt);
+        User.Reconstitute(u.Id, u.UserName, u.PasswordHash, u.Status, u.IsSiteAdmin, u.CreatedAt, u.AvatarVersion, u.OnboardingDoneAt, u.Email);
 
     public async Task<long> SetAvatar(Guid userId, byte[] data, string contentType, CancellationToken ct)
     {
@@ -211,4 +222,58 @@ public class UserRepository : IUserRepository
 
     public async Task RevokeRefreshTokens(Guid userId, CancellationToken ct) =>
         await _dbContext.RefreshTokens.Where(t => t.UserId == userId).ExecuteDeleteAsync(ct);
+
+    public async Task<bool> SaveEmailCode(string email, EmailCodePurpose purpose, string codeHash, CancellationToken ct)
+    {
+        var now = DateTime.UtcNow;
+        var dayAgo = now.AddDays(-1);
+        // Drops everyone's old codes on the way; this also restarts the daily count.
+        await _dbContext.EmailCodes.Where(c => c.FirstSentAt < dayAgo && c.ExpiresAt < now).ExecuteDeleteAsync(ct);
+
+        var resendAfter = now - EmailRules.ResendDelay;
+        var expiresAt = now + EmailRules.CodeLifetime;
+        var sameCode = _dbContext.EmailCodes.Where(c => c.Email == email && c.Purpose == purpose);
+        // The limits sit in the UPDATE itself, so parallel requests cannot slip past them.
+        var updated = await sameCode
+            .Where(c => c.SentAt < resendAfter && c.SentCount < EmailRules.MAX_CODES_PER_DAY)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(c => c.CodeHash, codeHash)
+                .SetProperty(c => c.SentAt, now)
+                .SetProperty(c => c.ExpiresAt, expiresAt)
+                .SetProperty(c => c.Attempts, 0)
+                .SetProperty(c => c.SentCount, c => c.SentCount + 1), ct);
+        if (updated > 0) return true;
+        if (await sameCode.AnyAsync(ct)) return false;
+
+        _dbContext.EmailCodes.Add(new EmailCodeEntity
+        {
+            Email = email, Purpose = purpose, CodeHash = codeHash,
+            SentAt = now, ExpiresAt = expiresAt, FirstSentAt = now, SentCount = 1,
+        });
+        try
+        {
+            await _dbContext.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (DbUpdateException) when (_dbContext.EmailCodes.AsNoTracking().Any(c => c.Email == email && c.Purpose == purpose))
+        {
+            return false; // a double click: the other request has just sent one
+        }
+        finally
+        {
+            _dbContext.ChangeTracker.Clear();
+        }
+    }
+
+    public async Task<string?> TakeEmailCodeAttempt(string email, EmailCodePurpose purpose, CancellationToken ct)
+    {
+        var now = DateTime.UtcNow;
+        var code = _dbContext.EmailCodes.Where(c => c.Email == email && c.Purpose == purpose);
+        var taken = await code.Where(c => c.ExpiresAt > now && c.Attempts < EmailRules.MAX_CODE_ATTEMPTS)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.Attempts, c => c.Attempts + 1), ct);
+        return taken == 0 ? null : await code.Select(c => c.CodeHash).FirstOrDefaultAsync(ct);
+    }
+
+    public async Task<bool> DeleteEmailCode(string email, EmailCodePurpose purpose, CancellationToken ct) =>
+        await _dbContext.EmailCodes.Where(c => c.Email == email && c.Purpose == purpose).ExecuteDeleteAsync(ct) > 0;
 }

@@ -109,6 +109,9 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.AddTelegramService(builder.Configuration);
 
+builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection("Email"));
+builder.Services.AddHttpClient<IEmailSender, BrevoEmailSender>(http => http.Timeout = TimeSpan.FromSeconds(10));
+
 // Tests disable limits: many requests come from one client.
 var rateLimitingEnabled = builder.Configuration.GetValue("RateLimiting:Enabled", true);
 
@@ -172,6 +175,17 @@ builder.Services.AddRateLimiter(options =>
             {
                 PermitLimit = 10,
                 Window = TimeSpan.FromMinutes(10)
+            }));
+
+    // Emails cost quota (300 a day on the free plan) and land in strangers' inboxes.
+    options.AddPolicy("email", httpContext => !rateLimitingEnabled
+        ? RateLimitPartition.GetNoLimiter("disabled")
+        : RateLimitPartition.GetFixedWindowLimiter(
+            RegistrationIpGuard.Key(httpContext.Connection.RemoteIpAddress),
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromHours(1)
             }));
 
     options.AddPolicy("auth", httpContext => !rateLimitingEnabled

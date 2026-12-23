@@ -128,6 +128,19 @@ public class UserController : ControllerBase
         return Ok();
     }
 
+    /// <summary>Attaches or replaces the email, given the code sent to it.</summary>
+    [Authorize]
+    [HttpPut("me/email")]
+    [EnableRateLimiting("per-user")]
+    public async Task<ActionResult> SetEmail([FromBody] SetEmailRequest request, CancellationToken ct)
+    {
+        var userId = User.GetUserId();
+        if (userId is null) return Unauthorized();
+
+        var result = await _userService.SetEmail(userId.Value, request.Email, request.Code, request.CurrentPassword, ct);
+        return result.IsFailure ? _failureHandler.HandleFailure(result, HttpContext) : Ok();
+    }
+
     [Authorize]
     [HttpPatch("{id:guid}/password")]
     [EnableRateLimiting("per-user")]

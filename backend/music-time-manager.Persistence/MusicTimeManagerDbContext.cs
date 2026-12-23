@@ -31,6 +31,7 @@ public class MusicTimeManagerDbContext : DbContext
     public DbSet<FeedLikeEntity> FeedLikes { get; set; }
     public DbSet<FeedCommentEntity> FeedComments { get; set; }
     public DbSet<RefreshTokenEntity> RefreshTokens { get; set; }
+    public DbSet<EmailCodeEntity> EmailCodes { get; set; }
     public DbSet<BeatEntity> Beats { get; set; }
     public DbSet<BeatCommentEntity> BeatComments { get; set; }
     public DbSet<TaskHandoffEntity> TaskHandoffs { get; set; }
@@ -66,6 +67,13 @@ public class MusicTimeManagerDbContext : DbContext
             b.Property(t => t.TokenHash).HasMaxLength(64).IsRequired();
             b.HasIndex(t => t.TokenHash).IsUnique();
             b.HasOne(t => t.User).WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<EmailCodeEntity>(b =>
+        {
+            b.HasKey(c => new { c.Email, c.Purpose });
+            b.Property(c => c.Email).HasMaxLength(music_time_manager.Core.Models.EmailRules.MAX_LENGTH);
+            b.Property(c => c.Purpose).HasConversion<string>().HasMaxLength(20);
+            b.Property(c => c.CodeHash).HasMaxLength(100).IsRequired();
         });
         modelBuilder.ApplyConfiguration(new GroupMemberEntityConfiguration());
         modelBuilder.ApplyConfiguration(new InviteCodeEntityConfiguration());

@@ -27,6 +27,9 @@ public class UserEntityConfiguration : IEntityTypeConfiguration<UserEntity>
 
         builder.HasIndex(user => user.Status);
 
+        builder.Property(user => user.Email).HasMaxLength(EmailRules.MAX_LENGTH);
+        builder.HasIndex(user => user.Email).IsUnique();
+
         builder.HasOne<UserAvatarEntity>()
             .WithOne(a => a.User)
             .HasForeignKey<UserAvatarEntity>(a => a.UserId)

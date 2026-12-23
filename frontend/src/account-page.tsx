@@ -4,8 +4,9 @@ import { motion } from "framer-motion";
 import { toast } from "sonner";
 import axios from "axios";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlarmClock, Bell, BellOff, Camera, Check, KeyRound, Moon, Palette, Send, Sun, Trash2, UserRound } from "lucide-react";
+import { AlarmClock, Bell, BellOff, Camera, Check, KeyRound, Mail, Moon, Palette, Send, Sun, Trash2, UserRound } from "lucide-react";
 import { Avatar, Button, Card, Input, PasswordInput, useDarkMode } from "./components";
+import { EmailForm } from "./email";
 import { apiClient, getApiErrorMessage } from "./api/client";
 import {
   useMeQuery,
@@ -115,6 +116,22 @@ function ProfileSection() {
         </label>
         <p className={cn("mt-1.5 text-xs", changed && !valid ? "text-red-600" : "text-stone-500 dark:text-neutral-400")}>{t("auth.usernameHint")}</p>
       </form>
+    </Section>
+  );
+}
+
+function EmailSection() {
+  const { t } = useTranslation();
+  const me = useMeQuery();
+  if (!me.data) return null;
+  return (
+    <Section icon={<Mail size={18} />} title={t("email.title")} text={t("email.text")}>
+      {me.data.email && (
+        <p className="mb-4 flex items-center gap-2 break-all text-sm font-medium">
+          <Check size={15} className="shrink-0 text-emerald-600" /> {me.data.email}
+        </p>
+      )}
+      <EmailForm />
     </Section>
   );
 }
@@ -325,10 +342,11 @@ export function AccountPage() {
         <p className="mt-1.5 text-sm text-stone-500 dark:text-neutral-400">{t("account.subtitle")}</p>
       </div>
       <ProfileSection />
+      <EmailSection />
+      <PasswordSection />
       <AppearanceSection />
       {isNativeApp && <RemindersSection />}
       <TelegramSection />
-      <PasswordSection />
     </motion.div>
   );
 }
