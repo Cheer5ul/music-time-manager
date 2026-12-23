@@ -77,19 +77,25 @@ Search by name, tempo or key, listen, and take the one you want.
 
 ### In your pocket
 
-The site works on any phone, and there is an Android app.
-
-<p align="center">
-  <img src="docs/screenshots/v3/phone-track.webp" width="270" alt="A track with notes on a phone">
-  &nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="docs/screenshots/v3/phone-tasks.webp" width="270" alt="My tasks on a phone in the dark theme">
-</p>
-
-What the Android app adds:
-
-- **Reminders.** The phone rings on time, even if the server is asleep.
-- **Offline.** Your latest tasks open without a connection.
-- **Updates.** The app tells you about a new version and installs it.
+<table>
+  <tr>
+    <td><img src="docs/screenshots/v3/phone-track.webp" width="170" alt="A track with notes on a phone"></td>
+    <td><img src="docs/screenshots/v3/phone-tasks.webp" width="170" alt="My tasks on a phone in the dark theme"></td>
+    <td width="300">
+      <b>Works on any phone</b><br>
+      Open the site, nothing to install.
+      <br><br>
+      <b>Android app: reminders</b><br>
+      They ring on time, even offline.
+      <br><br>
+      <b>Android app: offline</b><br>
+      Your latest tasks are always there.
+      <br><br>
+      <b>Android app: updates</b><br>
+      New versions install from the app.
+    </td>
+  </tr>
+</table>
 
 ### And more
 
